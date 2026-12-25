@@ -1,0 +1,12 @@
+{
+    "display_name": "MemoryTable",
+    "loading_order": 100,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "generate_interceptor": "memoryTableGenerationInterceptor",
+    "css": "assets/style.css",
+    "author": "MemoryTable",
+    "version": "1.1.1",
+    "homePage": ""
+}
