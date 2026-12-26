@@ -1,5 +1,5 @@
 /** 项目维护的人物表定义。调整列或规则时同步更新 schemaRevision。 */
-import { readRowMacroEntries } from './macroConfiguration.js';
+import { readRowMacroEntries, readTextMacroEntries } from './macroConfiguration.js';
 import { TABLE_SCHEMA_VERSION } from '../table/model/tableSchema.js';
 
 export const DRAWING_TABLE = Object.freeze({
@@ -140,3 +140,28 @@ export const PART_MACROS = Object.freeze(readRowMacroEntries([
     },
 ], DRAWING_TABLE.columns).map(({ aliases, columnKeys }) =>
     Object.freeze({ aliases, columnKeys: Object.freeze(columnKeys) })));
+
+/** 部位特写的负面提示词，以高权重排除远离该部位的身体结构。名称对应部位宏加 UC。 */
+export const PART_UC_MACROS = Object.freeze(readTextMacroEntries([
+    { aliases: '上半身UC/上身UC', value: '5::feet,toes,soles,lower body,legs,thighs,knees,pussy,ass,shoes,boots,heels::' },
+    { aliases: '下半身UC/下身UC', value: '5::face,head,hair,eyes,upper body,breasts,nipples,shoulders::' },
+    { aliases: '面部UC/脸部UC/脸UC', value: '5::lower body,legs,thighs,knees,feet,toes,soles,shoes,boots,pussy,ass,navel,breasts,nipples::' },
+    { aliases: '眼部UC/眼睛UC/双眼UC', value: '5::lower body,legs,thighs,knees,feet,toes,soles,shoes,boots,pussy,ass,navel,breasts,nipples::' },
+    { aliases: '唇部UC/嘴唇UC/嘴部UC', value: '5::lower body,legs,thighs,knees,feet,toes,soles,shoes,boots,pussy,ass,navel,breasts,nipples::' },
+    { aliases: '耳朵UC/耳部UC', value: '5::lower body,legs,thighs,knees,feet,toes,soles,shoes,boots,pussy,ass,navel,breasts,nipples::' },
+    { aliases: '颈部UC/脖子UC/后颈UC', value: '5::lower body,legs,thighs,knees,feet,toes,soles,shoes,boots,pussy,ass,navel::' },
+    { aliases: '手部UC/手UC/双手UC', value: '5::lower body,legs,thighs,knees,feet,toes,soles,shoes,boots,pussy,ass,navel::' },
+    { aliases: '肩膀UC/肩部UC/锁骨UC', value: '5::lower body,legs,thighs,knees,feet,toes,soles,shoes,boots,pussy,ass,navel::' },
+    { aliases: '腋窝UC/腋下UC', value: '5::lower body,legs,thighs,knees,feet,toes,soles,shoes,boots,pussy,ass,navel,face,head::' },
+    { aliases: '胸部UC/胸UC/胸口UC', value: '5::lower body,legs,thighs,knees,feet,toes,soles,shoes,boots,pussy,ass,face,head::' },
+    { aliases: '背部UC/后背UC', value: '5::face,head,eyes,feet,toes,soles,shoes,boots,pussy,breasts,nipples,navel::' },
+    { aliases: '腹部UC/小腹UC/肚子UC', value: '5::face,head,eyes,hair,feet,toes,soles,shoes,boots,shoulders::' },
+    { aliases: '腰部UC/腰UC', value: '5::face,head,eyes,hair,feet,toes,soles,shoes,boots,shoulders::' },
+    { aliases: '臀部UC/臀UC', value: '5::face,head,eyes,hair,upper body,breasts,nipples,shoulders,feet,toes,soles,shoes,boots::' },
+    { aliases: '私处UC/阴部UC', value: '5::face,head,eyes,hair,upper body,breasts,nipples,shoulders,feet,toes,soles,shoes,boots::' },
+    { aliases: '肛门UC/肛部UC', value: '5::face,head,eyes,hair,upper body,breasts,nipples,shoulders,feet,toes,soles,shoes,boots::' },
+    { aliases: '大腿UC/腿根UC', value: '5::face,head,eyes,hair,upper body,breasts,nipples,shoulders,feet,toes,soles,shoes,boots::' },
+    { aliases: '腿部UC/腿UC/双腿UC', value: '5::face,head,eyes,hair,upper body,breasts,nipples,shoulders::' },
+    { aliases: '脚踝UC/足踝UC', value: '5::face,head,eyes,hair,upper body,breasts,nipples,shoulders,pussy,ass,navel::' },
+    { aliases: '足部UC/脚部UC/双脚UC', value: '5::face,head,eyes,hair,upper body,breasts,nipples,shoulders,pussy,ass,navel,thighs::' },
+]).map(Object.freeze));

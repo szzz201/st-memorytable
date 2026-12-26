@@ -4,7 +4,7 @@
  * @module macros/macroResolver
  */
 
-import { PART_MACROS } from '../../settings/drawingTable.js';
+import { PART_MACROS, PART_UC_MACROS } from '../../settings/drawingTable.js';
 import { readMacroSeparator, readTextMacroEntries } from '../../settings/macroConfiguration.js';
 import { getIdentityColumnIndex, findColumnIndexByKey } from '../../table/model/tableSchema.js';
 import { VOICE_CATEGORY_COLUMN_KEY } from '../../voice/model/characterVoices.js';
@@ -18,6 +18,8 @@ const partColumns = new Map();
 for (const { aliases, columnKeys } of PART_MACROS) {
     for (const alias of aliases.split('/')) partColumns.set(alias, columnKeys);
 }
+
+const partUcMacroNames = new Set(PART_UC_MACROS.flatMap(({ aliases }) => aliases.split('/')));
 
 let settingsAccessors = {
     getSettings: () => ({}),
@@ -51,6 +53,8 @@ export function getConfiguredTextMacroEntries() {
 
 export function saveConfiguredTextMacroEntries(entries) {
     const normalized = readTextMacroEntries(entries);
+    const builtIn = normalized.flatMap(entry => entry.aliases.split('/').find(alias => partUcMacroNames.has(alias)) ?? []);
+    if (builtIn.length) throw new TypeError(`以下宏由插件固定提供，不能自定义，请删除或改名：${builtIn.join('、')}`);
     if (areEntryListsEqual(getConfiguredTextMacroEntries(), normalized, ['aliases', 'value'])) return false;
     updateSettings({ configuredTextMacros: normalized });
     reloadOutputMacroConfigs();
@@ -125,7 +129,8 @@ function getCachedPreparedSettings(settings) {
 
 function buildTextMacroMap(entries) {
     const result = Object.create(null);
-    for (const entry of readTextMacroEntries(entries)) {
+    // 内置 UC 宏最后写入，个人设置中的同名宏不能覆盖。
+    for (const entry of [...readTextMacroEntries(entries), ...PART_UC_MACROS]) {
         for (const alias of entry.aliases.split('/')) result[alias] = entry.value;
     }
     return result;

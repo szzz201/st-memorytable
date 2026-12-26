@@ -666,7 +666,7 @@
         #mt_async_template_error { color: var(--mt-danger); margin: 0 16px 12px; overflow-wrap: anywhere; }
     }
 
-    #mt_advanced_row_macro_list {
+    .mt-macro-reference-list {
         margin: 0;
         padding: 0 16px;
         overflow-wrap: anywhere;

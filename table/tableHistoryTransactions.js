@@ -1,6 +1,6 @@
 /** Replayable table facts. Planning is pure; callers publish only after the entire suffix succeeds. */
 
-import { DRAWING_TABLE, PART_MACROS } from '../settings/drawingTable.js';
+import { DRAWING_TABLE, PART_MACROS, PART_UC_MACROS } from '../settings/drawingTable.js';
 import { cloneTable } from './model/tableClone.js';
 import { diffTableFacts } from './model/tableFacts.js';
 import { executeTableOperations } from './model/tableOperationModel.js';
@@ -14,7 +14,7 @@ import { runCooperatively } from '../utils/cooperativeTask.js';
 
 export { diffTableFacts } from './model/tableFacts.js';
 
-const DRAWING_RULES_KEY = stableId(JSON.stringify([DRAWING_TABLE, PART_MACROS]));
+const DRAWING_RULES_KEY = stableId(JSON.stringify([DRAWING_TABLE, PART_MACROS, PART_UC_MACROS]));
 const TABLE_TRANSACTION_KEY = 'memorytable_table_transaction';
 
 export function getTableTransaction(message, { allowEdited = false } = {}) {

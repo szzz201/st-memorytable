@@ -1,6 +1,6 @@
 import { renderActionBar, renderButton, renderEmpty, renderField, renderGroup, renderIconButton, renderInput, renderSettingsLink, settingsIcon } from '../settingsUi.js';
 import { getSettings, updateSettings } from '../../../settings/settings.js';
-import { DRAWING_TABLE, PART_MACROS } from '../../../settings/drawingTable.js';
+import { DRAWING_TABLE, PART_MACROS, PART_UC_MACROS } from '../../../settings/drawingTable.js';
 import { escapeHtml } from '../../../utils/html.js';
 import { getMacroRegistry } from '../../../prompt/macroProvider.js';
 import { saveConfiguredTextMacroEntries, getConfiguredTextMacroEntries } from '../../../message/compile/macroResolver.js';
@@ -16,7 +16,7 @@ function renderMacroSettingsHtml() {
         </button>`).join('');
     return renderGroup({ title: '输出宏', note: 'AI 回复中的 {{宏}} 显示时替换为对应内容。' },
         renderSettingsLink({ page: 'advanced-macros', icon: 'macro', label: '高级文本宏', detail: `${getConfiguredTextMacroEntries().length} 条` })
-        + renderSettingsLink({ page: 'advanced-row-macros', icon: 'columns', label: '部位宏说明', detail: `${PART_MACROS.length} 组` })
+        + renderSettingsLink({ page: 'advanced-row-macros', icon: 'columns', label: '部位宏说明', detail: `${PART_MACROS.length + PART_UC_MACROS.length} 组` })
         + renderField({
             id: 'mt_rowMacroSeparator', label: '部位宏分隔符', kind: 'number',
             hint: `{{人物名${escapeHtml(separator)}部位名}} 只展开该部位对应的列`,
@@ -24,22 +24,32 @@ function renderMacroSettingsHtml() {
         + renderGroup({ title: '固定宏', note: '已注册到酒馆，可在提示词中使用。点击查看当前内容。' }, references);
 }
 
+function renderMacroReferenceEntry(names, macroName, content) {
+    const [name, ...otherNames] = names;
+    return `<div>
+        <dt><code>{{${escapeHtml(macroName(name))}}}</code>${otherNames.length ? `<small>别名　${escapeHtml(otherNames.join('、'))}</small>` : ''}</dt>
+        <dd>${escapeHtml(content)}</dd>
+    </div>`;
+}
+
 function renderPartMacroReference() {
     const separator = getSettings().rowMacroSeparator;
     const columns = new Map(DRAWING_TABLE.columns.map(column => [column.key, column]));
-    const entries = PART_MACROS.map(({ aliases, columnKeys }) => {
-        const [name, ...otherNames] = aliases.split('/');
-        const labels = columnKeys.map(key => columns.get(key).label);
-        return `<div>
-            <dt><code>{{人物名${escapeHtml(separator + name)}}}</code>${otherNames.length ? `<small>别名　${escapeHtml(otherNames.join('、'))}</small>` : ''}</dt>
-            <dd>${escapeHtml(labels.join('、'))}</dd>
-        </div>`;
-    });
+    const partEntries = PART_MACROS.map(({ aliases, columnKeys }) => renderMacroReferenceEntry(
+        aliases.split('/'), name => `人物名${separator}${name}`, columnKeys.map(key => columns.get(key).label).join('、')));
+    // 逗号后补空格只为窄屏按单词换行，宏内容本身不变。
+    const ucEntries = PART_UC_MACROS.map(({ aliases, value }) => renderMacroReferenceEntry(
+        aliases.split('/'), name => name, value.replaceAll(',', ', ')));
     return renderGroup({
         title: '部位宏与对应列',
         actions: '<span>只读</span>',
         note: '将“人物名”替换为人物表中的姓名。使用同组别名会展开相同的列。',
-    }, `<dl id="mt_advanced_row_macro_list">${entries.join('')}</dl>`);
+    }, `<dl class="mt-macro-reference-list">${partEntries.join('')}</dl>`)
+        + renderGroup({
+            title: '部位 UC 宏',
+            actions: '<span>只读</span>',
+            note: '用于特写图的人物负面提示词，排除远离该部位的身体结构。',
+        }, `<dl class="mt-macro-reference-list">${ucEntries.join('')}</dl>`);
 }
 
 function renderTextMacros() {
