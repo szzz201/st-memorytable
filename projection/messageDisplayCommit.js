@@ -38,7 +38,6 @@ export function commitDerivedMessageDisplay(chatId, chatMsg, {
     kind = 'macro',
     expectedSourceText = null,
     compilation = null,
-    settings,
     persist = true,
     recompile = false,
 } = {}) {
@@ -53,8 +52,8 @@ export function commitDerivedMessageDisplay(chatId, chatMsg, {
     // commit. History reads it; explicit edits replace its source compilation.
     if (!generationFrame && (recompile || !projection?.sourceRevisionMatches)) {
         const compiled = compilation || (hasTableDependentTokens(sourceText)
-            ? compileStoredMessage(chatId, chatMsg, { baseTable, settings })
-            : compileMessageSource({ sourceText, settings }));
+            ? compileStoredMessage(chatId, chatMsg, { baseTable })
+            : compileMessageSource({ sourceText }));
         if (compiled.sourceText !== sourceText) throw new Error('消息投影与编译结果的源码不一致');
         const next = createCompiledMessageProjection(compiled, projection?.groups || []);
         if (projection || next.groups.length || next.tokenPatches.length) {

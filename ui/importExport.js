@@ -9,7 +9,6 @@
 
 import { getSettings, replaceSettings } from '../settings/settings.js';
 import { getNonExportableSettingKeys } from '../settings/settingsSchema.js';
-import { reloadOutputMacroConfigs } from '../message/compile/macroResolver.js';
 import { deepClone } from '../utils/helpers.js';
 
 export function downloadJsonFile(filename, data) {
@@ -66,7 +65,6 @@ export async function importAllSettingsFromFile({ afterImport } = {}) {
         if (data === undefined) return;
 
         replaceSettings(data);
-        reloadOutputMacroConfigs();
         await afterImport?.();
         toastr.success('设置已导入');
     } catch (error) {

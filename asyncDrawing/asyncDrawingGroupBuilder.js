@@ -36,8 +36,8 @@ export function createDrawingGroupsFromDrawings(drawings, { jobId, order, segmen
     return [...segmentIndex.keys()].filter(id => groupsBySegment.has(id)).map(id => groupsBySegment.get(id));
 }
 
-export function resolveDrawingGroupsMacros(groups, { workingTable, settings, path = 'drawings' }) {
-    const resolverSession = createResolverSession(workingTable, settings);
+export function resolveDrawingGroupsMacros(groups, { workingTable, path = 'drawings' }) {
+    const resolverSession = createResolverSession(workingTable);
     return groups.map(group => ({
         ...group,
         drawingBlocks: group.drawingBlocks.map(block => {

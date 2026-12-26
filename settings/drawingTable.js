@@ -48,6 +48,9 @@ export const DRAWING_TABLE = Object.freeze({
     ].map(Object.freeze)),
 });
 
+/** 部位宏写作“人物名:部位名”。 */
+export const PART_MACRO_SEPARATOR = ':';
+
 /** 按列标识选取绘图属性，别名用斜线分隔。 */
 export const PART_MACROS = Object.freeze(readRowMacroEntries([
     {

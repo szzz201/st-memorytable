@@ -25,7 +25,6 @@ export const EXTENSION_NAME = 'st-memorytable';
 export const SETTINGS_KEY = 'memorytable_v2';
 
 const normalizedSettingsObjects = new WeakSet();
-let settingsRevision = 0;
 
 function cloneSettingValue(value) {
     return value && typeof value === 'object' ? deepClone(value) : value;
@@ -57,7 +56,6 @@ export function getSettings() {
         normalizedSettingsObjects.add(settings);
         if (fresh) {
             extension_settings[SETTINGS_KEY] = settings;
-            settingsRevision++;
             saveSettingsDebounced();
         }
     }
@@ -91,14 +89,9 @@ export function updateSettings(updates) {
     }
 
     if (changed) {
-        settingsRevision++;
         saveSettingsDebounced();
     }
-    return { changed, revision: settingsRevision, changedKeys };
-}
-
-export function getSettingsRevision() {
-    return settingsRevision;
+    return { changed, changedKeys };
 }
 
 export function replaceSettings(importedSettings) {
@@ -123,7 +116,6 @@ export function replaceSettings(importedSettings) {
 
     extension_settings[SETTINGS_KEY] = nextSettings;
     normalizedSettingsObjects.add(nextSettings);
-    settingsRevision++;
     saveSettingsDebounced();
     return nextSettings;
 }

@@ -223,7 +223,6 @@ function compileFinalProjection(claim, chatId, cancelled) {
                 existingPrefix: generationFrame.committedPrefixText,
                 baseTable: generationFrame.committedPreservesExistingPrefix ? generationFrame.baseTable : generationFrame.messageBaseTable,
                 tableEvents: generationFrame.committedPreservesExistingPrefix ? [] : generationFrame.manualTableEvents,
-                settings: generationFrame.settingsSnapshot,
                 sourceRevision: generationFrame.sourceRevision,
                 reconcileImageIntents: intents => rawImageIntentDispatcher.reconcileImageIntents(intents, chat),
             };
@@ -291,8 +290,8 @@ function commitMacroDisplay(claim, chatId, state) {
                 compilation, persist: false,
             }) || needsSave;
         } else {
-            compilation = compileStoredMessage(chatId, chat, { baseTable, settings });
-            needsSave = commitDerivedMessageDisplay(chatId, chat, { compilation, baseTable, settings, persist: false }) || needsSave;
+            compilation = compileStoredMessage(chatId, chat, { baseTable });
+            needsSave = commitDerivedMessageDisplay(chatId, chat, { compilation, baseTable, persist: false }) || needsSave;
         }
         generationState.clearStreamingMacroRender();
     } catch (error) {
@@ -313,7 +312,6 @@ function commitTableResult(claim, chatId, compilation) {
         if (compilation.tableErrors.length) throw compilation.tableErrors[0];
         commitMessageTableResult(chat, {
             kind: 'tableEdit', baseTable: transactionBase, resultTable: compilation.workingTable,
-            settings: generationFrame?.settingsSnapshot || settings,
             continuePrefix: generationFrame?.generationType === 'continue' ? generationFrame.existingPrefix : null,
         });
         return true;

@@ -3,8 +3,6 @@ export const SETTINGS_PAGES = Object.freeze({
     injection: { title: '提示词注入', parent: 'main', view: 'settings', load: () => import('./pages/injectionSettingsPage.js') },
     template: { title: '人物表说明', parent: 'main', view: 'template' },
     'macro-settings': { title: '表格宏', parent: 'main', view: 'settings', load: () => import('./pages/macroSettingsPage.js') },
-    'advanced-macros': { title: '高级文本宏', parent: 'macro-settings', section: 'macro-settings', view: 'settings', load: () => import('./pages/macroSettingsPage.js') },
-    'advanced-row-macros': { title: '部位宏说明', parent: 'macro-settings', section: 'macro-settings', view: 'settings', load: () => import('./pages/macroSettingsPage.js') },
     'novelai-settings': { title: 'NovelAI 生图', parent: 'main', view: 'settings', load: () => import('./pages/novelAiSettingsPage.js') },
     'novelai-cache': { title: '缓存图片', parent: 'novelai-settings', section: 'novelai-settings', view: 'settings', load: () => import('./pages/novelAiCachePage.js') },
     'async-settings': { title: '异步处理', parent: 'main', view: 'settings', load: () => import('./pages/asyncSettingsPage.js') },

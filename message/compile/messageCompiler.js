@@ -7,9 +7,9 @@ export function hasTableDependentTokens(sourceText) {
     return source.includes('{{') || source.includes('<tableEdit>');
 }
 
-export function compileMessageSource({ sourceText, baseTable = null, settings, tableEvents = [] }) {
+export function compileMessageSource({ sourceText, baseTable = null, tableEvents = [] }) {
     const source = String(sourceText ?? '');
-    const runner = createStreamingMacroRunner({ getBaseTableBeforeMessage: () => baseTable, settings, tableEvents });
+    const runner = createStreamingMacroRunner({ getBaseTableBeforeMessage: () => baseTable, tableEvents });
     const result = runner.process(source, null, { includePublicState: false });
     if (tableEvents.some(event => event.sourceLength > source.length)) {
         result.tableErrors.push(new Error('消息被缩短，手工改表所在的续写边界已消失'));

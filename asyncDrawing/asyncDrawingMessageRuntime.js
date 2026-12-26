@@ -179,7 +179,6 @@ function renderAsyncDrawingSessionMessage(session, chatId, chatMsg, {
         const frame = asyncSessionFrames.get(session);
         commitMessageTableResult(chatMsg, {
             kind: 'async', baseTable: getBaseTableBeforeMessage(chatId), resultTable: asyncState.workingTable,
-            settings: frame.settingsSnapshot,
             continuePrefix: frame?.generationType === 'continue' ? frame.existingPrefix : null,
         });
         committedTableSessions.add(session);

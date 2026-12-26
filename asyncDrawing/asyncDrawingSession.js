@@ -441,7 +441,6 @@ export class AsyncDrawingSession {
             });
             const groups = resolveDrawingGroupsMacros(drawingGroups, {
                 workingTable: nextTable,
-                settings: this.settings,
                 path: 'drawings',
             });
             return {

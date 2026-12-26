@@ -30,7 +30,6 @@ const MAX_START_MARKER_LENGTH = Math.max(...START_MARKERS.map(marker => marker.l
 
 export function createStreamingMacroRunner({
     getBaseTableBeforeMessage,
-    settings = null,
     tableEvents = [],
 } = {}) {
     const state = createInitialState();
@@ -48,7 +47,7 @@ export function createStreamingMacroRunner({
 
         state.baseTable = null;
         state.workingTable = cloneTable(sourceTable);
-        state.resolverSession = createResolverSession(state.workingTable, settings);
+        state.resolverSession = createResolverSession(state.workingTable);
         state.baseTableMessageId = messageId;
         state.initialized = true;
         state.mode = 'text';
@@ -100,7 +99,7 @@ export function createStreamingMacroRunner({
 
         state.stableSourceLength = fullText.startsWith(state.lastRawText)
             ? state.lastRawText.length
-            : rewindChangedSuffix(fullText, state, settings);
+            : rewindChangedSuffix(fullText, state);
 
         const delta = fullText.slice(state.lastRawText.length);
         const newPatchStart = state.patches.length;
@@ -226,7 +225,7 @@ function checkpoint(state, tokenStart) {
     });
 }
 
-function rewindChangedSuffix(text, state, settings) {
+function rewindChangedSuffix(text, state) {
     const previous = state.lastRawText;
     let common = 0;
     while (common < Math.min(text.length, previous.length) && text[common] === previous[common]) common++;
@@ -236,7 +235,7 @@ function rewindChangedSuffix(text, state, settings) {
     const plainEnd = state.checkpoints[index + 1]?.tokenStart ?? state.pendingToken?.sourceStart ?? previous.length;
     state.workingTable = cloneTable(saved.table);
     state.tableSnapshot = saved.table;
-    state.resolverSession = createResolverSession(state.workingTable, settings);
+    state.resolverSession = createResolverSession(state.workingTable);
     state.patches.length = saved.patchCount;
     state.imageIntents.length = saved.imageCount;
     state.tableErrors.length = saved.errorCount;

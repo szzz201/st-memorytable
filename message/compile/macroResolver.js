@@ -4,8 +4,7 @@
  * @module macros/macroResolver
  */
 
-import { PART_MACROS, PART_UC_MACROS } from '../../settings/drawingTable.js';
-import { readMacroSeparator, readTextMacroEntries } from '../../settings/macroConfiguration.js';
+import { PART_MACROS, PART_MACRO_SEPARATOR, PART_UC_MACROS } from '../../settings/drawingTable.js';
 import { getIdentityColumnIndex, findColumnIndexByKey } from '../../table/model/tableSchema.js';
 import { VOICE_CATEGORY_COLUMN_KEY } from '../../voice/model/characterVoices.js';
 import { normalizeRowName } from '../../table/model/tableIdentityIndex.js';
@@ -19,58 +18,17 @@ for (const { aliases, columnKeys } of PART_MACROS) {
     for (const alias of aliases.split('/')) partColumns.set(alias, columnKeys);
 }
 
-const partUcMacroNames = new Set(PART_UC_MACROS.flatMap(({ aliases }) => aliases.split('/')));
-
-let settingsAccessors = {
-    getSettings: () => ({}),
-    updateSettings: () => {},
-};
-
-let sessionSettingsCache = new WeakMap();
-
-export function setMacroResolverSettingsAccessors(accessors = {}) {
-    settingsAccessors = {
-        ...settingsAccessors,
-        ...Object.fromEntries(Object.entries(accessors).filter(([, value]) => typeof value === 'function')),
-    };
+const partUcContents = new Map();
+for (const { aliases, value } of PART_UC_MACROS) {
+    for (const alias of aliases.split('/')) partUcContents.set(alias, value);
 }
 
-export function initOutputMacroConfigs() {
-    const prepared = reloadOutputMacroConfigs();
-    console.log('[MemoryTable] 输出宏配置已加载:',
-        `部位映射 ${PART_MACROS.length} 组,`,
-        `文本宏 ${Object.keys(prepared.textMacroMap).length} 条`);
-}
-
-export function reloadOutputMacroConfigs() {
-    sessionSettingsCache = new WeakMap();
-    return getCachedPreparedSettings(getSettings());
-}
-
-export function getConfiguredTextMacroEntries() {
-    return readTextMacroEntries(getSettings().configuredTextMacros);
-}
-
-export function saveConfiguredTextMacroEntries(entries) {
-    const normalized = readTextMacroEntries(entries);
-    const builtIn = normalized.flatMap(entry => entry.aliases.split('/').find(alias => partUcMacroNames.has(alias)) ?? []);
-    if (builtIn.length) throw new TypeError(`以下宏由插件固定提供，不能自定义，请删除或改名：${builtIn.join('、')}`);
-    if (areEntryListsEqual(getConfiguredTextMacroEntries(), normalized, ['aliases', 'value'])) return false;
-    updateSettings({ configuredTextMacros: normalized });
-    reloadOutputMacroConfigs();
-    return true;
-}
-
-export function createResolverSession(workingTable, settingsOverride = null) {
-    const table = workingTable;
-    const prepared = getCachedPreparedSettings(settingsOverride || getSettings());
+export function createResolverSession(table) {
     let lookupCache = null;
     const resolveCache = new Map();
 
     const session = {
         table,
-        textMacroMap: prepared.textMacroMap,
-        separator: prepared.separator,
 
         ensureLookup() {
             if (!lookupCache) lookupCache = buildTableLookup(table);
@@ -97,45 +55,6 @@ export function createResolverSession(workingTable, settingsOverride = null) {
     return session;
 }
 
-function getSettings() {
-    return settingsAccessors.getSettings() || {};
-}
-
-function updateSettings(updates) {
-    settingsAccessors.updateSettings(updates);
-}
-
-function createPreparedSettings(settings) {
-    return {
-        configuredTextMacrosRef: settings.configuredTextMacros,
-        separatorValue: settings.rowMacroSeparator,
-        textMacroMap: buildTextMacroMap(settings?.configuredTextMacros),
-        separator: readMacroSeparator(settings.rowMacroSeparator),
-    };
-}
-
-function getCachedPreparedSettings(settings) {
-    if (!settings || typeof settings !== 'object') return createPreparedSettings({});
-    const cached = sessionSettingsCache.get(settings);
-    if (cached
-        && cached.configuredTextMacrosRef === settings.configuredTextMacros
-        && cached.separatorValue === settings.rowMacroSeparator) {
-        return cached;
-    }
-    const prepared = createPreparedSettings(settings);
-    sessionSettingsCache.set(settings, prepared);
-    return prepared;
-}
-
-function buildTextMacroMap(entries) {
-    const result = Object.create(null);
-    // 内置 UC 宏最后写入，个人设置中的同名宏不能覆盖。
-    for (const entry of [...readTextMacroEntries(entries), ...PART_UC_MACROS]) {
-        for (const alias of entry.aliases.split('/')) result[alias] = entry.value;
-    }
-    return result;
-}
-
 function buildTableLookup(table) {
     const exactByName = new Map();
     const duplicates = new Map();
@@ -159,9 +78,7 @@ function buildTableLookup(table) {
 }
 
 function resolveMacro(name, session) {
-    if (session.textMacroMap[name] !== undefined) {
-        return createResolvedResult('textMacro', session.textMacroMap[name]);
-    }
+    if (partUcContents.has(name)) return createResolvedResult('partUc', partUcContents.get(name));
 
     if (!session.table) return createMissingResult();
     const lookup = session.ensureLookup();
@@ -169,12 +86,12 @@ function resolveMacro(name, session) {
     if (exact.resolved) return createResolvedResult('exact', getRowContent(exact.entry.row, null, exact.entry.identityIndex, exact.entry.voiceCategoryIndex));
     if (exact.reason === 'ambiguous') return exact;
 
-    // Names and configured part aliases may themselves contain the separator.
+    // Names may themselves contain the separator.
     // Resolve a qualified reference only when its pair of symbols is unique.
     const matches = [];
-    for (let offset = name.indexOf(session.separator); offset !== -1; offset = name.indexOf(session.separator, offset + 1)) {
+    for (let offset = name.indexOf(PART_MACRO_SEPARATOR); offset !== -1; offset = name.indexOf(PART_MACRO_SEPARATOR, offset + 1)) {
         const baseName = name.slice(0, offset).trim();
-        const alias = name.slice(offset + session.separator.length).trim();
+        const alias = name.slice(offset + PART_MACRO_SEPARATOR.length).trim();
         const columnKeys = partColumns.get(alias);
         if (!baseName || !columnKeys) continue;
         const found = resolveUniqueEntry(lookup, baseName);
@@ -237,9 +154,4 @@ function createAmbiguousResult(candidates) {
         resolved: false, reason: 'ambiguous', candidates: unique, content: null,
         displayText: `[MemoryTable: 宏存在歧义：${unique.join('；')}]`,
     };
-}
-
-function areEntryListsEqual(left, right, keys) {
-    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
-    return left.every((entry, index) => keys.every(key => entry?.[key] === right[index]?.[key]));
 }

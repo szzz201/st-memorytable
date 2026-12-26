@@ -1,26 +1,18 @@
 /**
- * 宏注册和解析模块
- *
- * 负责：注册 SillyTavern 固定宏、维护前端宏注册表
+ * 向 SillyTavern 注册固定宏。
  *
  * @module prompt/macroProvider
  */
 
 import { getContext } from '/scripts/extensions.js';
 
-// ---------------------------------------------------------------------------
-//  宏注册表 — 前端只读展示用
-// ---------------------------------------------------------------------------
-
-/** @type {{ name: string, description: string }[]} */
-const macroRegistry = [];
 let macrosRegistered = false;
 
 /**
- * 注册宏到 SillyTavern 并同时记录到前端注册表
+ * 注册宏到 SillyTavern
  * @param {Object}   context     - SillyTavern 上下文
  * @param {string}   name        - 宏名（不含 {{ }}）
- * @param {string}   description - 宏说明（展示在前端面板）
+ * @param {string}   description - 宏说明（由酒馆展示）
  * @param {Function} fn          - 宏实现函数
  */
 function registerMacroWithDesc(context, name, description, fn) {
@@ -33,20 +25,7 @@ function registerMacroWithDesc(context, name, description, fn) {
     } else {
         context.registerMacro(name, fn);
     }
-    macroRegistry.push({ name, description, fn });
 }
-
-/**
- * 获取已注册的固定宏列表（供前端渲染只读面板）
- * @returns {{ name: string, description: string }[]}
- */
-export function getMacroRegistry() {
-    return macroRegistry.map(({ name, description, fn }) => ({ name, description, fn }));
-}
-
-// ---------------------------------------------------------------------------
-//  宏注册
-// ---------------------------------------------------------------------------
 
 /**
  * 注册所有宏到 SillyTavern

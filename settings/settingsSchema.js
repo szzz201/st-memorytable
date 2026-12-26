@@ -1,4 +1,3 @@
-import { readMacroSeparator, readTextMacroEntries } from './macroConfiguration.js';
 import { normalizeVoiceCategories } from '../voice/model/characterVoices.js';
 import { DEFAULT_TTS_ADAPTER, getTtsAdapterOptions } from '../voice/model/adapterRegistry.js';
 import { DEFAULT_SPEAKER_RECOGNITION_PROMPT } from '../voice/model/speakerRecognitionPrompt.js';
@@ -40,8 +39,6 @@ const BASE_SETTING_DEFINITIONS = {
     tableInjectionEnabled: { default: true, type: 'boolean' },
     tableInjectionRole: INJECTION_ROLE,
     tableInjectionDepth: INJECTION_DEPTH,
-    rowMacroSeparator: { default: ':', type: 'string', read: readMacroSeparator },
-    configuredTextMacros: { default: [], type: 'array', read: readTextMacroEntries },
     voiceCategories: { default: [], type: 'array', read: normalizeVoiceCategories },
     ttsAdapter: { default: DEFAULT_TTS_ADAPTER, type: 'string', choices: getTtsAdapterOptions().map(adapter => adapter.id) },
     ttsBaseUrl: { default: '', type: 'secret', export: false },

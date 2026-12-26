@@ -4,7 +4,7 @@ import { createMemoizedModuleLoader } from '../../../utils/optionalModuleLoader.
 function renderTransferSettingsHtml() {
     return renderGroup({
         title: '个人设置',
-        note: '包含个人设置、文本宏和已导入的异步请求预设。不包含固定表结构、部位映射、模型 URL 或 API Key。',
+        note: '包含个人设置和已导入的异步请求预设。不包含固定表结构、部位宏、模型 URL 或 API Key。',
     },
     renderField({ label: '导出为文件', kind: 'actions' }, renderButton({ id: 'mt_export_all_settings', label: '导出设置' }))
         + renderField({ label: '从文件导入', kind: 'actions' }, renderButton({ id: 'mt_import_all_settings', label: '导入设置' })));

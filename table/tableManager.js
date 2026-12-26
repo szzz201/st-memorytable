@@ -21,7 +21,6 @@ import { executeTableOperations } from './model/tableOperationModel.js';
 import { compileMessageSource } from '../message/compile/messageCompiler.js';
 import { syncCharacterVoiceBindings } from './characterVoiceStore.js';
 import { DRAWING_TABLE } from '../settings/drawingTable.js';
-import { getSettings } from '../settings/settings.js';
 
 /** V3 uses a new namespace; legacy chatMetadata.memorytable is never read. */
 const META_KEY = 'memorytable_v3';
@@ -158,9 +157,9 @@ export function saveSnapshot(messageObj, { continuePrefix = null } = {}) {
     invalidateTableTimelineIndex(getContext().chat);
 }
 
-export function commitMessageTableResult(message, { baseTable, resultTable, kind, continuePrefix = null, settings }) {
+export function commitMessageTableResult(message, { baseTable, resultTable, kind, continuePrefix = null }) {
     // Validate history and continuation ownership before replacing any live data.
-    const transaction = createTableTransaction(message, { baseTable, resultTable, kind, settings: settings || getSettings() });
+    const transaction = createTableTransaction(message, { baseTable, resultTable, kind });
     if (continuePrefix !== null) embedManualTableFacts(getTablesData().manualHistory, message, continuePrefix);
     replaceCurrentTable(resultTable);
     writePreparedTableTransaction(message, transaction);
@@ -220,7 +219,7 @@ export function createWorkingTableFromMessage(messageId) {
     return cloneTable(getBaseTableBeforeMessage(messageId));
 }
 
-export function compileStoredMessage(messageId, message, { baseTable, settings } = {}) {
+export function compileStoredMessage(messageId, message, { baseTable } = {}) {
     const record = getTableTransaction(message);
     const retained = record?.kind === 'async';
     // 回放会修改传入的表；历史查询本身已返回独立副本，正文编译器也有自己的工作表。
@@ -230,7 +229,7 @@ export function compileStoredMessage(messageId, message, { baseTable, settings }
         executeTableOperations(table, record.operations, { source: 'history.display' });
     }
     const tableEvents = retained ? [] : getEmbeddedTableEvents(getContext().chat, messageId, getTablesData());
-    return compileMessageSource({ sourceText: message.mes, baseTable: table, settings, tableEvents });
+    return compileMessageSource({ sourceText: message.mes, baseTable: table, tableEvents });
 }
 
 /**

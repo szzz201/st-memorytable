@@ -8,9 +8,7 @@
 
 
 import { registerMacros } from './prompt/macroProvider.js';
-// 宏系统模块
-import { initOutputMacroConfigs, setMacroResolverSettingsAccessors } from './message/compile/macroResolver.js';
-import { getSettings, updateSettings } from './settings/settings.js';
+import { getSettings } from './settings/settings.js';
 import { getPromptMacroValues, interceptGeneration, registerMessageLifecycleHandlers, reportStartupFailure, syncCurrentChatLifecycle } from './generation/messageLifecycle.js';
 import { initDrawer, refreshDataView } from './ui/drawerController.js';
 import { createOptionalFeatureHandle, scheduleIdleModulePreload } from './utils/optionalModuleLoader.js';
@@ -44,10 +42,6 @@ async function initialize() {
 
     // 初始化设置
     getSettings();
-    setMacroResolverSettingsAccessors({ getSettings, updateSettings });
-
-    // 准备绘图宏和个人文本宏
-    initOutputMacroConfigs();
 
     // 初始化 UI
     await initDrawer();

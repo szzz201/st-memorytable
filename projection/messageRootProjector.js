@@ -5,7 +5,6 @@ import { commitMessageDom } from './messageDomCommit.js';
 import { beginChatReadingPosition } from './chatReadingPosition.js';
 import { compileMessageSource, hasTableDependentTokens } from '../message/compile/messageCompiler.js';
 import { compileStoredMessage, getTableDataRevision, getTableHistoryConflict } from '../table/tableManager.js';
-import { getSettings, getSettingsRevision } from '../settings/settings.js';
 import { createCompiledMessageProjection, createRenderedProjectionBlocks, mergeCompiledMessageProjection } from '../message/compile/compiledMessageProjection.js';
 import { projectionGroupsToBlocks, readImageProjectionGroupState } from '../image/model/imageProjectionGroupState.js';
 import { getMessageId, normalizeChatId } from '../host/messageDom.js';
@@ -140,20 +139,18 @@ function getSourceProjection(message, messageId, state) {
 function compileSourceForDisplay(message, messageId, sourceText, committed) {
     const tableDependent = hasTableDependentTokens(sourceText);
     if (!tableDependent && !sourceText.includes(IMAGE_BLOCK_START)) return committed;
-    const settingsRevision = getSettingsRevision();
     const tableRevision = tableDependent ? getTableDataRevision() : 0;
     const branchId = tableDependent ? getActiveMessageBranchId(message) : null;
     const cached = sourceCompilations.get(message);
     if (cached?.sourceText === sourceText && cached.messageId === messageId && cached.branchId === branchId
-        && cached.settingsRevision === settingsRevision && cached.tableRevision === tableRevision) {
+        && cached.tableRevision === tableRevision) {
         return mergeCompiledMessageProjection(cached.projection, committed?.groups || []);
     }
-    const settings = getSettings();
     const compilation = tableDependent
-        ? compileStoredMessage(messageId, message, { settings })
-        : compileMessageSource({ sourceText, settings });
+        ? compileStoredMessage(messageId, message)
+        : compileMessageSource({ sourceText });
     const projection = createCompiledMessageProjection(compilation);
-    sourceCompilations.set(message, { sourceText, messageId, branchId, settingsRevision, tableRevision, projection });
+    sourceCompilations.set(message, { sourceText, messageId, branchId, tableRevision, projection });
     return mergeCompiledMessageProjection(projection, committed?.groups || []);
 }
 

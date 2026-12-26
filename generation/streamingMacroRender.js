@@ -22,7 +22,7 @@ const CONTINUE_PREFIX_IMAGE_LAYER = 'continuePrefixImages';
 
 const STREAMING_RAW_IMAGE_LAYER = 'streamingRawImages';
 
-function createStreamingMacroRenderState(chatId, baseTable, settings, tableEvents = []) {
+function createStreamingMacroRenderState(chatId, baseTable, tableEvents = []) {
     return {
         chatId,
         occurrenceIndex: createSourceOccurrenceIndex(),
@@ -32,7 +32,6 @@ function createStreamingMacroRenderState(chatId, baseTable, settings, tableEvent
                     ? baseTable
                     : createWorkingTableFromMessage(chatId)
             ),
-            settings,
             tableEvents,
         }),
         rawText: '',
@@ -53,7 +52,6 @@ export function renderStreamingMacroFrame({
     existingPrefix = '',
     chatMsg = null,
     baseTable,
-    settings,
     sourceRevision = 0,
     persistProjection = false,
     reconcileImageIntents = intents => intents,
@@ -74,7 +72,7 @@ export function renderStreamingMacroFrame({
         state = null;
     }
     if (!state || state.chatId !== chatId || state.disposed) {
-        state = createStreamingMacroRenderState(chatId, baseTable, settings, tableEvents);
+        state = createStreamingMacroRenderState(chatId, baseTable, tableEvents);
     }
 
     state.rawText = rawText;

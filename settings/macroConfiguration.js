@@ -1,14 +1,7 @@
-/** Current macro configuration, shared by settings writes, editors and resolution. */
-export function readMacroSeparator(value = ':') {
-    if (typeof value !== 'string' || !value.trim() || /[{}\r\n]/.test(value) || value.includes('::')) {
-        throw new TypeError('行宏分隔符不能为空，也不能包含花括号、换行或 ::');
-    }
-    return value;
-}
-
+/** 校验随项目发布的宏定义：名称、别名和内容。 */
 export function readTextMacroEntries(entries = []) {
     return readAliasedEntries(entries, entry => {
-        if (typeof entry.value !== 'string') throw new TypeError('固定文本宏的内容必须为字符串');
+        if (typeof entry.value !== 'string') throw new TypeError('文本宏的内容必须为字符串');
         return { value: entry.value };
     });
 }

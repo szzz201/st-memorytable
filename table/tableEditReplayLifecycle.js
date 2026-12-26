@@ -12,9 +12,8 @@ import { syncPrimaryTableToChat, getPrimaryTable, replaceCurrentTable, getBaseTa
 import { cloneTable } from './model/tableClone.js';
 import { getContext } from '/scripts/extensions.js';
 import { writeMessageState, getTableStateRoots } from './tableSnapshotStore.js';
-import { planTableHistoryReplay, writePreparedTableTransaction, getReplaySettingsKey } from './tableHistoryTransactions.js';
+import { planTableHistoryReplay, writePreparedTableTransaction } from './tableHistoryTransactions.js';
 import { invalidateTableTimelineIndex } from './tableTimelineIndex.js';
-import { getSettings } from '../settings/settings.js';
 import { captureHostChatIdentity, isHostChatIdentityCurrent } from '../host/hostGenerationContract.js';
 import { getActiveMessageBranchId } from '../message/model/messageSwipeState.js';
 import { SupersededTaskError } from '../utils/cooperativeTask.js';
@@ -71,18 +70,16 @@ async function replayAndCommit(mesId, chatMsg, task, { onReplayed = null, persis
     const data = getTablesData();
     const identity = captureHostChatIdentity(context);
     const revision = getTableDataRevision();
-    const settings = structuredClone(getSettings());
-    const settingsKey = getReplaySettingsKey(settings);
     const owners = context.chat.map(message => ({ message, source: message.mes, branch: getActiveMessageBranchId(message), swipe: message.swipe_id }));
     const isCurrent = () => isHostChatIdentityCurrent(identity, getContext())
         && pendingReplays.get(context.chatMetadata) === task && getTableDataRevision() === revision
-        && getReplaySettingsKey(getSettings()) === settingsKey && context.chat.length === owners.length
+        && context.chat.length === owners.length
         && owners.every((owner, i) => context.chat[i] === owner.message && owner.message.mes === owner.source
             && owner.message.swipe_id === owner.swipe && getActiveMessageBranchId(owner.message) === owner.branch);
     let plan;
     try {
         // Validate the complete suffix on copies. Never partly roll back live data.
-        plan = await planTableHistoryReplay({ chat: context.chat, startIndex: index, baseTable, manualHistory: data.manualHistory, history: data.history, settings }, { isCurrent });
+        plan = await planTableHistoryReplay({ chat: context.chat, startIndex: index, baseTable, manualHistory: data.manualHistory, history: data.history }, { isCurrent });
     } catch (error) {
         if (!isCurrent()) throw new SupersededTaskError();
         throw error;

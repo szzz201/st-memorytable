@@ -313,7 +313,7 @@
     .mt-actions { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
     /* 行与行之间的细线从文字左缘开始。 */
-    :is(.mt-field, .mt-link, .mt-pair, .memorytable-macro-entry, .mt-voice-binding, .memorytable-nai-ref-list, .memorytable-nai-ref-item, .mt-error-request-item):not([hidden]) ~ :is(.mt-field, .mt-link, .mt-pair, .memorytable-macro-entry, .mt-voice-binding, .memorytable-nai-ref-list, .memorytable-nai-ref-item, .mt-error-request-item) {
+    :is(.mt-field, .mt-link, .mt-pair, .mt-voice-binding, .memorytable-nai-ref-list, .memorytable-nai-ref-item, .mt-error-request-item):not([hidden]) ~ :is(.mt-field, .mt-link, .mt-pair, .mt-voice-binding, .memorytable-nai-ref-list, .memorytable-nai-ref-item, .mt-error-request-item) {
         background-image: linear-gradient(var(--mt-line), var(--mt-line));
         background-position: 100% 0;
         background-repeat: no-repeat;
@@ -608,7 +608,7 @@
         }
     }
 
-    /* 带拖动把手的文本区：提示词内容与固定宏预览。 */
+    /* 带拖动把手的文本区：提示词内容。 */
     .mt-macro-preview-wrapper {
         display: flex;
         position: relative;
@@ -618,7 +618,6 @@
         background: var(--mt-card);
     }
 
-    .mt-card > .mt-macro-preview-wrapper { margin-inline: 16px; background: var(--mt-base); }
     .mt-sync-prompt-wrapper { width: 100%; height: 250px; min-height: 110px; background: var(--mt-base); }
     /* 焦点框画在外层，里面的文本区不再画一圈。 */
     .mt-macro-preview-wrapper:has(> textarea:focus-visible) { outline: 2px solid var(--mt-accent); outline-offset: 1px; }
@@ -642,8 +641,6 @@
     .mt-drag-resizer { display: grid; flex: none; place-items: center; height: 16px; cursor: ns-resize; touch-action: none; user-select: none; }
     .mt-drag-resizer-line { width: 36px; height: 4px; border-radius: 2px; background: var(--mt-fill-hover); }
     .mt-drag-resizer:hover .mt-drag-resizer-line { background: var(--mt-muted); }
-    .mt-macro-reference-item { --mt-inset: 16px; padding-left: 16px; }
-    .mt-macro-reference-item:has(+ .mt-macro-preview-wrapper) > svg { rotate: 90deg; }
 
     #mt_async_config_error { color: var(--mt-danger); }
 
@@ -674,21 +671,6 @@
         > div + div { border-top: 1px solid var(--mt-line); }
         dt { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
         dd { margin: 6px 0 0; line-height: 1.7; }
-    }
-
-    /* 高级文本宏：名称像标题，内容像正文，移上去或点进去才显出输入框。 */
-    .memorytable-macro-entry {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 2px 8px;
-        padding: 10px 10px 12px 8px;
-
-        .mt-input { padding-inline: 8px; background: none; }
-        .mt-input:hover { background: color-mix(in oklab, var(--mt-text) 5%, transparent); }
-        .mt-input:focus { background: var(--mt-base); }
-        textarea { grid-column: 1 / -1; max-height: 190px; color: var(--mt-muted); field-sizing: content; resize: none; }
-        textarea:focus { color: inherit; }
     }
 
     .mt-input-title { font-weight: 600; }

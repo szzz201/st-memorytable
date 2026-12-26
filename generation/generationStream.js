@@ -136,7 +136,6 @@ function processHostStreamFrame(chatId, chatMsg, context) {
             existingPrefix,
             baseTable: preservesPrefix ? frame.baseTable : frame.messageBaseTable,
             tableEvents: preservesPrefix ? [] : frame.manualTableEvents,
-            settings,
             sourceRevision: frame.sourceRevision,
             reconcileImageIntents: intents => rawImageIntentDispatcher.reconcileImageIntents(intents, chatMsg),
         });

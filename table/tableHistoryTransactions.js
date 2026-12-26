@@ -25,14 +25,14 @@ export function getTableTransaction(message, { allowEdited = false } = {}) {
     return structuredClone(record);
 }
 
-export function createTableTransaction(message, { kind, baseTable, resultTable, retainedOperations = null, settings, inputHash = tableStateKey(baseTable), outputHash = tableStateKey(resultTable) }) {
+export function createTableTransaction(message, { kind, baseTable, resultTable, retainedOperations = null, inputHash = tableStateKey(baseTable), outputHash = tableStateKey(resultTable) }) {
     const record = {
         version: 1, kind,
         sourceHash: getMessageSourceHash(message),
         schemaRevision: resultTable?.schemaRevision,
         inputHash,
         outputHash,
-        settingsKey: getReplaySettingsKey(settings),
+        rulesKey: DRAWING_RULES_KEY,
         operations: retainedOperations === null
             ? diffTableFacts(baseTable, resultTable)
             : structuredClone(retainedOperations),
@@ -51,21 +51,16 @@ export function writeTableTransaction(message, options) {
     return writePreparedTableTransaction(message, createTableTransaction(message, options));
 }
 
-export function getReplaySettingsKey(settings) {
-    return stableId(JSON.stringify([DRAWING_RULES_KEY, settings?.configuredTextMacros, settings?.rowMacroSeparator]));
-}
-
 export function planTableHistoryReplay(input, scheduling) {
     return runCooperatively(replayTableHistory(input), scheduling);
 }
 
-function* replayTableHistory({ chat, startIndex, baseTable, manualHistory = [], history, settings }) {
+function* replayTableHistory({ chat, startIndex, baseTable, manualHistory = [], history }) {
     if (!Array.isArray(chat) || !Number.isInteger(startIndex) || startIndex < 0 || startIndex >= chat.length) {
         throw new TypeError('Invalid table replay boundary');
     }
     let working = cloneTable(baseTable);
     let workingId = tableStateKey(working);
-    const settingsKey = getReplaySettingsKey(settings);
     const nextStates = { ...history, states: { ...history.states } };
     const entries = [];
     const nextHistory = manualHistory.slice();
@@ -84,7 +79,7 @@ function* replayTableHistory({ chat, startIndex, baseTable, manualHistory = [], 
             const sourceText = String(message.mes ?? '');
             const snapshotId = getMessageStateId(message);
             if (index > startIndex && manualFacts.length === 0 && snapshotId && record?.sourceHash === getMessageSourceHash(message)
-                && record.settingsKey === settingsKey && record.inputHash === workingId && record.outputHash === snapshotId) {
+                && record.rulesKey === DRAWING_RULES_KEY && record.inputHash === workingId && record.outputHash === snapshotId) {
                 workingId = snapshotId;
                 working = null;
                 yield;
@@ -100,12 +95,12 @@ function* replayTableHistory({ chat, startIndex, baseTable, manualHistory = [], 
                 executeTableOperations(working, retainedOperations, { source: 'history.replay' });
             }
             const tableEvents = retainedOperations ? [] : manualFacts.filter(entry => entry.embedded);
-            const compilation = compileMessageSource({ sourceText, baseTable: working, settings, tableEvents });
+            const compilation = compileMessageSource({ sourceText, baseTable: working, tableEvents });
             if (compilation.tableErrors.length) throw compilation.tableErrors[0];
             working = compilation.workingTable;
             const table = working;
             const stateId = storeTableState(nextStates, table);
-            const transaction = createTableTransaction(message, { kind, baseTable: base, resultTable: table, retainedOperations, settings, inputHash, outputHash: stateId });
+            const transaction = createTableTransaction(message, { kind, baseTable: base, resultTable: table, retainedOperations, inputHash, outputHash: stateId });
             workingId = stateId;
             entries.push({ index, message, baseTable: base, table, stateId, kind, retainedOperations, transaction, compilation });
         }

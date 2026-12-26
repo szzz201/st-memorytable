@@ -55,7 +55,6 @@ const messageEditCoordinator = new MessageEditLifecycleCoordinator({
         commitDerivedMessageDisplay(numericId, getContext().chat[numericId], {
             baseTable: replay.baseTable,
             compilation: replay.compilation,
-            settings: getSettings(),
             recompile: true,
             persist: false,
         });
@@ -233,7 +232,6 @@ export async function onGroupChatCreated() {
                 commitDerivedMessageDisplay(entry.index, entry.message, {
                     compilation: entry.compilation,
                     baseTable: entry.baseTable,
-                    settings: getSettings(),
                     persist: false,
                 });
             }
