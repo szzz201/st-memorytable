@@ -1,5 +1,6 @@
 import { normalizeVoiceCategories } from '../voice/model/characterVoices.js';
 import { DEFAULT_TTS_ADAPTER, getTtsAdapterOptions } from '../voice/model/adapterRegistry.js';
+import { DEFAULT_QUOTE_PAIRS, normalizeQuotePairs } from '../voice/model/dialogueParser.js';
 import { DEFAULT_SPEAKER_RECOGNITION_PROMPT } from '../voice/model/speakerRecognitionPrompt.js';
 import { NOVELAI_MODELS, NOVELAI_SAMPLERS, NOVELAI_NOISE_SCHEDULES, NOVELAI_DEFAULT_POSITIONS, NOVELAI_NEGATIVE_PRESETS, assertNovelAiModelSettings } from '../image/model/novelAiModelDefinitions.js';
 import { NOVELAI_DEFAULT_SETTINGS, NOVELAI_DEFAULT_PROMPT_PRESET } from '../image/model/novelAiSettingDefaults.js';
@@ -39,6 +40,8 @@ const BASE_SETTING_DEFINITIONS = {
     tableInjectionEnabled: { default: true, type: 'boolean' },
     tableInjectionRole: INJECTION_ROLE,
     tableInjectionDepth: INJECTION_DEPTH,
+    voiceEnabled: { default: true, type: 'boolean' },
+    voiceQuotePairs: { default: DEFAULT_QUOTE_PAIRS, type: 'array', read: normalizeQuotePairs },
     voiceCategories: { default: [], type: 'array', read: normalizeVoiceCategories },
     ttsAdapter: { default: DEFAULT_TTS_ADAPTER, type: 'string', choices: getTtsAdapterOptions().map(adapter => adapter.id) },
     ttsBaseUrl: { default: '', type: 'secret', export: false },
@@ -103,6 +106,7 @@ const BASE_SETTING_DEFINITIONS = {
 };
 
 const NOVELAI_SETTING_METADATA = {
+    novelAiEnabled: { type: 'boolean' },
     novelAiApiKey: {
         type: 'secret',
         export: false,

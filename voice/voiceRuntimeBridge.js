@@ -2,6 +2,7 @@
 import { getContext } from '/scripts/extensions.js';
 import { createOptionalFeatureHandle, loadOptionalRuntimeWithDeadline } from '../utils/optionalModuleLoader.js';
 import { trackReplyWork } from '../host/chatPersistence.js';
+import { getSettings } from '../settings/settings.js';
 import { ensureActiveMessageBranchId } from '../message/model/messageSwipeState.js';
 import { captureMessageBranchOwner, isMessageBranchOwnerCurrent } from '../message/model/messageBranchOwner.js';
 import { requestMessageProjection } from '../projection/messageProjectionCoordinator.js';
@@ -14,6 +15,7 @@ const feature = createOptionalFeatureHandle(() => import('./runtime/voiceMessage
 const loadingFrames = new WeakMap();
 
 export function processVoiceFrame(input) {
+    if (!getSettings().voiceEnabled) return;
     const settings = input.settings;
     if (!settings.ttsBaseUrl || !settings.ttsApiKey || !settings.ttsModel
         || !settings.generalBaseUrl || !settings.generalApiKey || !settings.speakerRecognitionModel) return;

@@ -37,6 +37,11 @@ export const rawImageIntentDispatcher = createRawImageIntentDispatcher({
     onError: reportImageSubmissionError,
 });
 
+/** 关闭生图时不登记图片任务，正文和表格照常处理。 */
+export function submitSourceImages(intents, options) {
+    if (getSettings().novelAiEnabled) rawImageIntentDispatcher.submit(intents, options);
+}
+
 const reportedRuntimeErrorRuns = new WeakMap();
 
 let generationDependencyChange = new AbortController();
@@ -87,7 +92,7 @@ export async function loadImageRuntimeForReply(message, branchId) {
 
 export function warmImageRuntimeForGeneration(settings) {
     const apiKey = String(settings?.novelAiApiKey ?? '').trim();
-    if (!hasImageRuntimeFeature() || !apiKey) return;
+    if (!hasImageRuntimeFeature() || !settings.novelAiEnabled || !apiKey) return;
     // A role-reply generation is an explicit feature use. Initialize the image
     // runtime in parallel with early text tokens so the first completed image
     // intent normally reaches an already-ready task controller.

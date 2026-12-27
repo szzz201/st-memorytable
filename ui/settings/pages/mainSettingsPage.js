@@ -16,12 +16,15 @@ function injectionDetail(settings) {
 function renderMainSettingsHtml(settings) {
     const status = {
         injection: { detail: injectionDetail(settings) },
-        'voice-settings': { detail: `${settings.voiceCategories.length} 个音色分类` },
+        'voice-settings': { detail: settings.voiceEnabled ? `${settings.voiceCategories.length} 个音色分类` : '已关闭' },
         'async-settings': {
             detail: !settings.enabled ? '插件已关闭' : settings.asyncProcessingEnabled ? '已启用' : '未启用',
             on: settings.enabled && settings.asyncProcessingEnabled,
         },
-        'novelai-settings': { detail: settings.novelAiApiKey ? '已配置' : '未配置', on: Boolean(settings.novelAiApiKey) },
+        'novelai-settings': {
+            detail: !settings.novelAiEnabled ? '已关闭' : settings.novelAiApiKey ? '已配置' : '未配置',
+            on: settings.novelAiEnabled && Boolean(settings.novelAiApiKey),
+        },
     };
     const details = { appearance: { detail: getSettingsAppearanceLabel() }, ...status };
     const renderLinks = items => items.map(item => renderSettingsLink({ ...item, ...details[item.page] })).join('');

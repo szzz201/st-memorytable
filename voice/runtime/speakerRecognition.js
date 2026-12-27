@@ -6,19 +6,20 @@ import { extractTaggedDialogues } from '../model/dialogueParser.js';
 const MIN_CONTEXT_CHARACTERS = 50;
 const SENTENCE_CLOSERS = new Set(['”', '’', '」', '』', '"']);
 
-function buildSpeakerRecognitionInput({ text, quoteStart, quoteEnd, characterNames }) {
+function buildSpeakerRecognitionInput({ text, quoteStart, quoteEnd, characterNames }, quotePairs) {
     if (!Number.isInteger(quoteStart) || !Number.isInteger(quoteEnd)
         || quoteStart < 0 || quoteStart >= quoteEnd || quoteEnd > text.length) {
         throw new RangeError('目标对白范围必须位于当前正文内');
     }
     const quote = text.slice(quoteStart, quoteEnd);
-    const dialogues = extractTaggedDialogues(quote);
+    const dialogues = extractTaggedDialogues(quote, quotePairs);
     if (dialogues.length !== 1 || dialogues[0].quoteStart !== 0 || dialogues[0].quoteEnd !== quote.length) {
-        throw new Error('目标对白必须由双引号完整闭合，且引号内含有非空的情绪中括号');
+        throw new Error('目标对白必须由引号完整闭合，且引号内含有非空的情绪中括号');
     }
     if (!characterNames.length || characterNames.some(name => typeof name !== 'string' || !name.trim())) {
         throw new TypeError('人物识别需要当前人物表中的非空姓名');
     }
+    const sentenceClosers = new Set([...SENTENCE_CLOSERS, ...quotePairs.map(pair => pair[1])]);
     let count = 0;
     let cutoff = quoteStart;
     while (cutoff > 0 && count < MIN_CONTEXT_CHARACTERS) {
@@ -30,7 +31,7 @@ function buildSpeakerRecognitionInput({ text, quoteStart, quoteEnd, characterNam
     for (let index = cutoff - 1; index >= 0; index--) {
         if (text[index] !== '。' && text[index] !== '.') continue;
         let next = index + 1;
-        while (SENTENCE_CLOSERS.has(text[next])) next++;
+        while (sentenceClosers.has(text[next])) next++;
         if (next > cutoff) continue;
         contextStart = next;
         break;
@@ -43,7 +44,7 @@ function buildSpeakerRecognitionInput({ text, quoteStart, quoteEnd, characterNam
 }
 
 function createSpeakerRecognitionRequest(settings, input) {
-    const payload = buildSpeakerRecognitionInput(input);
+    const payload = buildSpeakerRecognitionInput(input, settings.voiceQuotePairs);
     if (!settings.speakerRecognitionPrompt.trim()) throw new Error('请填写识别提示词');
     if (!settings.speakerRecognitionModel.trim()) throw new Error('请选择识别模型');
     return {

@@ -1,6 +1,6 @@
 import { requestChatSave, requestReplySave, trackReplyWork } from '../host/chatPersistence.js';
 import { getContext } from '/scripts/extensions.js';
-import { generationState, reportRuntimeFailure, releaseObservedHostStream, resetTransientGenerationState, rawImageIntentDispatcher, asyncRuntimeCommands } from './generationRun.js';
+import { generationState, reportRuntimeFailure, releaseObservedHostStream, resetTransientGenerationState, rawImageIntentDispatcher, asyncRuntimeCommands, submitSourceImages } from './generationRun.js';
 import { tracePipeline } from '../utils/pipelineTrace.js';
 import { getSettings } from '../settings/settings.js';
 import { clearGenerationPrompts } from '../prompt/promptInjector.js';
@@ -246,7 +246,7 @@ function compileFinalProjection(claim, chatId, cancelled) {
                 });
             generationState.setStreamingMacroRender(finalStreamingProjection.state);
             compilation = finalStreamingProjection.state.runner.getCompilation();
-            if (!cancelled) rawImageIntentDispatcher.submit(finalStreamingProjection.readyImageIntents, {
+            if (!cancelled) submitSourceImages(finalStreamingProjection.readyImageIntents, {
                 messageId: chatId,
                 messageObj: chat,
                 context,

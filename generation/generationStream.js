@@ -1,5 +1,5 @@
 import { getSettings } from '../settings/settings.js';
-import { generationState, getObservedHostStream, releaseObservedHostStream, setObservedHostStream, rawImageIntentDispatcher, reportRuntimeFailure } from './generationRun.js';
+import { generationState, getObservedHostStream, releaseObservedHostStream, setObservedHostStream, rawImageIntentDispatcher, reportRuntimeFailure, submitSourceImages } from './generationRun.js';
 import { isHostChatIdentityCurrent } from '../host/hostGenerationContract.js';
 import { getContext } from '/scripts/extensions.js';
 import { releaseChatImageHistoryMessage } from '../image/model/chatImageHistoryPresentation.js';
@@ -143,7 +143,7 @@ function processHostStreamFrame(chatId, chatMsg, context) {
         processDialogue(macroFrame.state);
         // A closed image token is expanded and submitted in this host frame.
         // Dispatcher reservations keep finalization/replayed frames idempotent.
-        rawImageIntentDispatcher.submit(macroFrame.newReadyImageIntents, {
+        submitSourceImages(macroFrame.newReadyImageIntents, {
             messageId: chatId,
             messageObj: chatMsg,
             context,

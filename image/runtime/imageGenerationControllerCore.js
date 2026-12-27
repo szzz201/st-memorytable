@@ -300,7 +300,8 @@ export function createImageGenerationControllerCore({
             // Join before reading IndexedDB. A read queued behind a failing write
             // can otherwise miss both the image and the just-completed paid task.
             const active = !force && activeTasksByRequestKey.get(task.requestKey);
-            const canGenerate = Boolean(settingsSnapshot.novelAiApiKey.trim());
+            const unavailable = !getSettings().novelAiEnabled ? 'NovelAI 生图已关闭，请先在 MemoryTable 设置中开启'
+                : !settingsSnapshot.novelAiApiKey.trim() ? '请先在 MemoryTable 设置中填写 NovelAI API Key' : '';
             const record = active || {
                 lookup: force ? null : getCachedArtifact(task.artifactId),
                 users: 0, ready: null, listeners: new Set(),
@@ -309,7 +310,7 @@ export function createImageGenerationControllerCore({
                 job.status = 'queued';
                 job.statusText = '等待相同 NovelAI 任务完成…';
                 renderJob(job);
-            } else if (!force && canGenerate) {
+            } else if (!force && !unavailable) {
                 activeTasksByRequestKey.set(task.requestKey, record);
             }
 
@@ -329,9 +330,9 @@ export function createImageGenerationControllerCore({
                     await persistTaskArtifactBinding(artifactBinding, publish(result));
                     return job;
                 }
-                if (!canGenerate && !record.promise) {
+                if (unavailable && !record.promise) {
                     restoreOrSetIdle(job, previousState);
-                    if (!silent) showToast('warning', '请先在 MemoryTable 设置中填写 NovelAI API Key');
+                    if (!silent) showToast('warning', unavailable);
                     renderJob(job);
                     return job;
                 }

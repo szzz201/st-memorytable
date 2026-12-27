@@ -1595,12 +1595,12 @@
     margin: 0;
 }
 
-#chat q.memorytable-voice-ready {
+#chat .memorytable-voice-ready {
     cursor: pointer;
     touch-action: manipulation;
 }
 
-#chat q.memorytable-voice-ready:focus-visible {
+#chat .memorytable-voice-ready:focus-visible {
     outline: 1px solid currentColor;
     outline-offset: 3px;
     border-radius: 3px;

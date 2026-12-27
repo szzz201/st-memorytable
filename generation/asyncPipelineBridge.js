@@ -2,6 +2,7 @@ import { asyncRuntimeOptionsByFrame, generationState, reportImageSubmissionError
 import { reconcileClonedSwipeBranches, ensureActiveMessageBranchId } from '../message/model/messageSwipeState.js';
 import { captureMessageBranchOwner, isMessageBranchOwnerCurrent } from '../message/model/messageBranchOwner.js';
 import { getContext } from '/scripts/extensions.js';
+import { getSettings } from '../settings/settings.js';
 import { tracePipeline } from '../utils/pipelineTrace.js';
 import { pinImageArtifactBindingForContext } from '../image/model/imageArtifactBinding.js';
 import { getReadyImageRuntime, getReadyAsyncRuntime } from './lifecyclePorts.js';
@@ -23,7 +24,7 @@ function createAsyncRuntimeOptions(frame, chatId, chatMsg) {
     const runtimeOptions = Object.freeze({
         isCurrent,
         submitImageBlocks: (drawingBlocks, options) => {
-            if (!isCurrent()) return;
+            if (!isCurrent() || !getSettings().novelAiEnabled) return;
             // Calling this async function pins ownership before its first await.
             // Background acceptance is independent of the table transaction.
             void acceptImageBlocks(drawingBlocks, options).catch(error => {

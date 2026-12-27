@@ -9,6 +9,7 @@ import { getSettingDefinition } from '../../../settings/settingsSchema.js';
 import { notify } from '../../../utils/notifications.js';
 
 const settingBindings = createSettingBindings([
+    { key: 'novelAiEnabled', id: 'mt_nai_enabled', event: 'change', read: 'checked' },
     { key: 'novelAiApiKey', id: 'mt_nai_api_key', event: 'blur', read: 'value' },
     { key: 'novelAiRequestTimeoutMs', id: 'mt_nai_request_timeout', event: 'blur', read: 'integer' },
     { key: 'novelAiSafeRetryCount', id: 'mt_nai_safe_retry_count', event: 'blur', read: 'integer' },
@@ -56,9 +57,13 @@ export function renderNovelAiSettingsHtml(settings) {
         title: 'NovelAI 服务',
         note: '使用 NovelAI 官方服务。只有 NovelAI 明确拒绝且尚未开始生成时才自动重试。',
     },
-    renderField({ id: 'mt_nai_api_key', label: 'API Key' },
-        renderInput({ id: 'mt_nai_api_key', type: 'password', value: settings.novelAiApiKey || '' })
-        + renderButton({ id: 'mt_nai_check_subscription', label: '查询额度' }))
+    renderToggle({
+        id: 'mt_nai_enabled', label: '启用 NovelAI 生图', checked: settings.novelAiEnabled,
+        hint: '关闭后不再请求新图片，已有图片仍可查看。',
+    })
+        + renderField({ id: 'mt_nai_api_key', label: 'API Key' },
+            renderInput({ id: 'mt_nai_api_key', type: 'password', value: settings.novelAiApiKey || '' })
+            + renderButton({ id: 'mt_nai_check_subscription', label: '查询额度' }))
         + renderNumberSetting('mt_nai_safe_retry_count', '自动重试', settings, { hint: '0 = 关闭', unit: '次' })
         + renderNumberSetting('mt_nai_request_timeout', '请求总超时', settings, { step: 1000, unit: '毫秒' })
         + renderField({ label: '缓存图片', kind: 'actions' },

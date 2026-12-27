@@ -5,6 +5,9 @@ import { getVoiceSlotKey } from '../model/voiceArtifactRef.js';
 import { createDialogueScanner } from '../model/dialogueParser.js';
 import { getVisibleVoiceText } from './voiceText.js';
 import { notify } from '../../utils/notifications.js';
+import { invalidateRenderedMessageIndex } from '../../projection/renderedMessageIndex.js';
+
+const BLOCK_SELECTOR = 'p, li, blockquote, td, th, dt, dd, h1, h2, h3, h4, h5, h6, div';
 
 let playback = null;
 let initialized = false;
@@ -12,9 +15,11 @@ let audioContext = null;
 const renderedDialogues = new WeakMap();
 
 export function projectVoiceIntoElement(root, message, refs) {
+    // 引号取自已保存的语音，用户之后增删对话引号不影响旧对白播放。
+    const quotePairs = [...new Set(Object.values(refs).map(({ quote }) => quote[0] + quote.at(-1)))].sort();
     let rendered = renderedDialogues.get(message);
-    if (!rendered) {
-        rendered = { scanner: createDialogueScanner(), byText: new Map(), indexed: 0 };
+    if (rendered?.quotePairs.join() !== quotePairs.join()) {
+        rendered = { quotePairs, scanner: createDialogueScanner(quotePairs), byText: new Map(), indexed: 0 };
         renderedDialogues.set(message, rendered);
     }
     // 最后一个音频之后的内容不影响匹配，尤其不要解析宿主临时补上的英文引号。
@@ -36,8 +41,8 @@ export function projectVoiceIntoElement(root, message, refs) {
         byText.get(text).push(key);
     }
     const occurrences = new Map();
-    let changed = false;
-    for (const quote of root.querySelectorAll('q')) {
+    let changed = markUnformattedQuotes(root, quotePairs, byText);
+    for (const quote of root.querySelectorAll('q, .memorytable-voice-quote')) {
         const text = quote.textContent.replace(/\s+/gu, ' ').trim();
         const keys = byText.get(text);
         if (!keys) continue;
@@ -61,6 +66,46 @@ export function projectVoiceIntoElement(root, message, refs) {
         changed = true;
     }
     return changed;
+}
+
+/** 酒馆只为常见引号生成台词节点，用户添加的其他引号在这里补上，文字和配色不变。 */
+function markUnformattedQuotes(root, quotePairs, dialogueTexts) {
+    const closers = new Map(quotePairs.map(([opener, closer]) => [opener, closer]));
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const ranges = [];
+    let block = null;
+    let open = null;
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const parent = node.parentElement;
+        if (parent.closest('q, pre, code, .memorytable-voice-quote')) continue;
+        if (parent.closest(BLOCK_SELECTOR) !== block) {
+            block = parent.closest(BLOCK_SELECTOR);
+            open = null;
+        }
+        for (let index = 0; index < node.data.length; index++) {
+            const character = node.data[index];
+            if (open && character === open.closer) {
+                const range = document.createRange();
+                range.setStart(open.node, open.index);
+                range.setEnd(node, index + 1);
+                if (dialogueTexts.has(range.toString().replace(/\s+/gu, ' ').trim())) ranges.push(range);
+                open = null;
+            } else if (closers.has(character) && (!open || character === open.opener)) {
+                open = { node, index, opener: character, closer: closers.get(character) };
+            }
+        }
+    }
+    if (!ranges.length) return false;
+    // 从后往前包裹，前面尚未处理的文字位置保持有效。
+    for (const range of ranges.reverse()) {
+        const quote = document.createElement('span');
+        quote.className = 'memorytable-voice-quote';
+        quote.append(range.extractContents());
+        range.insertNode(quote);
+    }
+    invalidateRenderedMessageIndex(root);
+    return true;
 }
 
 export function stopVoicePlayback() {

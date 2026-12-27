@@ -5,7 +5,7 @@ import { escapeHtml } from '../../../utils/html.js';
 import { renderTextModelOptions, fetchGeneralModelList } from './generalModelSettings.js';
 import {
     renderActionBar, renderButton, renderEditorGroup, renderEmpty, renderField, renderGroup, renderIconButton,
-    renderInput, renderNumberField, renderOptions, renderSelectField, renderSettingsLink,
+    renderInput, renderNumberField, renderOptions, renderSelectField, renderSettingsLink, renderToggle,
 } from '../settingsUi.js';
 import { fetchTtsModels } from '../../../voice/runtime/ttsModelClient.js';
 import { getPrimaryTable } from '../../../table/tableManager.js';
@@ -16,7 +16,7 @@ import { normalizeRowName } from '../../../table/model/tableIdentityIndex.js';
 import { updateVoiceConcurrency } from '../../../voice/voiceRuntimeBridge.js';
 import { notify } from '../../../utils/notifications.js';
 
-const TTS_SETTING_KEYS = ['ttsAdapter', 'ttsBaseUrl', 'ttsApiKey', 'ttsModel', 'ttsMaxConcurrency', 'speakerRecognitionModel', 'speakerRecognitionPrompt'];
+const TTS_SETTING_KEYS = ['voiceEnabled', 'voiceQuotePairs', 'ttsAdapter', 'ttsBaseUrl', 'ttsApiKey', 'ttsModel', 'ttsMaxConcurrency', 'speakerRecognitionModel', 'speakerRecognitionPrompt'];
 
 let ttsDraft = null;
 
@@ -32,6 +32,15 @@ function renderVoiceSettingsHtml(subView) {
     const hasModels = matchesModelConnection(ttsDraft);
     const adapters = getTtsAdapterOptions();
     return `<div id="mt_tts_settings_editor" class="mt-page">`
+        + renderGroup({},
+            renderToggle({
+                id: 'mt_voiceEnabled', label: '启用人物语音', checked: ttsDraft.voiceEnabled,
+                hint: '关闭后不再为新对白生成语音，已有语音仍可播放。',
+            })
+            + renderField({
+                id: 'mt_voiceQuotePairs', label: '对话引号',
+                hint: '每组由开头和结尾两个引号组成，可自行增删。',
+            }, renderInput({ id: 'mt_voiceQuotePairs', value: ttsDraft.voiceQuotePairs.join(' '), attrs: 'placeholder="「」 『』"' })))
         + renderGroup({ title: '语音模型' },
             renderSelectField({
                 id: 'mt_ttsAdapter', label: '接口方案', hidden: adapters.length === 1, value: ttsDraft.ttsAdapter,
@@ -61,7 +70,7 @@ function renderVoiceSettingsHtml(subView) {
             id: 'mt_speakerRecognitionPrompt', title: '识别提示词', rows: 9, value: ttsDraft.speakerRecognitionPrompt,
             note: [
                 '{{renwuliebiao}} 发送时展开为当前人物名单，识别结果只能是名单中的完整姓名。',
-                '只识别双引号内带 [情绪] 标记的对白，识别时发送整句对白和至少 50 字前文。',
+                '只识别对话引号内带 [情绪] 标记的对白，识别时发送整句对白和至少 50 字前文。',
             ],
         })
         + renderGroup({ title: '音色与缓存' },
@@ -84,7 +93,9 @@ function renderTtsModelOptions(settings) {
 
 function captureTtsDraft() {
     ttsDraft = Object.fromEntries(TTS_SETTING_KEYS.map(key => {
-        const value = document.getElementById(`mt_${key}`).value;
+        const { value, checked } = document.getElementById(`mt_${key}`);
+        if (key === 'voiceEnabled') return [key, checked];
+        if (key === 'voiceQuotePairs') return [key, value.replace(/\s+/gu, '').match(/.{1,2}/gu) ?? []];
         if (key === 'ttsMaxConcurrency') return [key, Number(value)];
         return [key, key === 'speakerRecognitionPrompt' ? value : value.trim()];
     }));

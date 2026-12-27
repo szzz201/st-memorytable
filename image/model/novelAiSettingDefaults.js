@@ -23,6 +23,7 @@ export const NOVELAI_DEFAULT_PROMPT_PRESETS = Object.freeze({
 
 export const NOVELAI_DEFAULT_SETTINGS = Object.freeze({
     // MemoryTable NovelAI
+    novelAiEnabled: true,
     novelAiApiKey: '',
     novelAiSafeRetryCount: 1,
     novelAiRequestTimeoutMs: 180000,

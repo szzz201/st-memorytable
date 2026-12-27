@@ -66,8 +66,8 @@ export function processVoiceMessageFrame({ message, messageId, settings, getTabl
         session = { branchId, submitted: new Set() };
         sessions.set(message, session);
     }
-    const source = getDialogueSource(session, message.mes, transportText);
-    session.scanner ??= createDialogueScanner();
+    const source = getDialogueSource(session, message.mes, transportText, settings.voiceQuotePairs);
+    session.scanner ??= createDialogueScanner(settings.voiceQuotePairs);
     const dialogues = session.scanner.scan(source);
     if (session.dialogues !== dialogues || session.from !== from) {
         // 单纯追加不会改变已提交的对白。正文被改写时只需要取消仍在执行的失效任务。
@@ -121,7 +121,7 @@ export function processVoiceMessageFrame({ message, messageId, settings, getTabl
 
 // 酒馆会在英文对白末尾临时补引号，后面还可能补上代码围栏。
 // 按模型实际输出确认是否闭合，正文位置和人物识别上下文仍以酒馆处理后的文字为准。
-function getDialogueSource(session, source, transportText) {
+function getDialogueSource(session, source, transportText, quotePairs) {
     if (transportText === undefined) {
         session.transport = null;
         return source;
@@ -130,7 +130,7 @@ function getDialogueSource(session, source, transportText) {
     if (source.endsWith('\n~~~', end)) end -= 4;
     if (source.endsWith('\n```', end)) end -= 4;
     if (source[end - 1] !== '"' || transportText === source) return source;
-    session.transport ??= createDialogueScanner();
+    session.transport ??= createDialogueScanner(quotePairs);
     session.transport.scan(transportText);
     return session.transport.pendingCloser === '"' ? source.slice(0, end - 1) : source;
 }
