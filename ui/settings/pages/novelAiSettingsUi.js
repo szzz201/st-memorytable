@@ -6,6 +6,7 @@ import { renderNovelAiReferenceSettingsHtml, handleNovelAiReferenceSettingsChang
 import { fetchNovelAiSubscriptionUsage, formatNovelAiSubscriptionUsage } from '../../../image/novelai/novelAiClient.js';
 import { clearNovelAiCache } from '../../../image/runtime/imageCache.js';
 import { getSettingDefinition } from '../../../settings/settingsSchema.js';
+import { notify } from '../../../utils/notifications.js';
 
 const settingBindings = createSettingBindings([
     { key: 'novelAiApiKey', id: 'mt_nai_api_key', event: 'blur', read: 'value' },
@@ -214,23 +215,18 @@ function renderNumberSetting(id, label, settings, { step = 1, max, hint, unit } 
 
 function showNovelAiSubscriptionToast(subscription) {
     const info = formatNovelAiSubscriptionUsage(subscription);
-    const message = [
+    showToast('success', [
         `订阅信息：${info.subscription}`,
         `当前 V5 免费额度：${formatPercent(info.percent)}`,
         `状态：${info.status}`,
         `每恢复 1% 所需时间：${info.refill}`,
-    ].join('<br>');
-    showToast('success', message, {
-        escapeHtml: false,
-        timeOut: 10000,
-        extendedTimeOut: 3000,
-    });
+    ].join('\n'));
 }
 
 function formatPercent(value) {
     return `${Number(value.toFixed(2))}%`;
 }
 
-function showToast(type, message, options) {
-    toastr[type](message, 'MemoryTable NovelAI', options);
+function showToast(type, message) {
+    notify(type, message, 'MemoryTable NovelAI');
 }

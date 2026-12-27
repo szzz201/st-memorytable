@@ -11,6 +11,7 @@ import { clearErrorRequestEntries, formatBytes, getErrorRequestEntries, getError
 import { copyTextToClipboard } from '../../utils/clipboard.js';
 import { escapeHtml } from '../../utils/html.js';
 import { renderButton, renderEmpty } from '../settings/settingsUi.js';
+import { notify } from '../../utils/notifications.js';
 
 let debugViewMode = 'logs';
 let selectedErrorRequestId = null;
@@ -95,11 +96,11 @@ export async function handleDebugViewClick(btn) {
     if (btn.id === 'mt_error_request_copy_btn') {
         const entry = getErrorRequestEntry(btn.dataset.errorRequestCopyId);
         if (!entry) {
-            toastr.warning('错误请求记录不存在或已被清理', 'MemoryTable');
+            notify('warning', '错误请求记录不存在或已被清理', 'MemoryTable');
             return true;
         }
         await copyTextToClipboard(JSON.stringify(entry, null, 2));
-        toastr.success('错误请求信息已复制', 'MemoryTable');
+        notify('success', '错误请求信息已复制', 'MemoryTable');
         return true;
     }
 

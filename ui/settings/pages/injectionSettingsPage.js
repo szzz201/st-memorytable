@@ -1,6 +1,7 @@
 import { renderActionBar, renderButton, renderField, renderGroup, renderNumberField, renderSelectField, renderToggle } from '../settingsUi.js';
 import { getSettingDefinition } from '../../../settings/settingsSchema.js';
 import { getSettings, updateSettings } from '../../../settings/settings.js';
+import { notify } from '../../../utils/notifications.js';
 
 const ROLES = [
     { value: 'system', label: 'System' },
@@ -61,7 +62,7 @@ export const page = {
         }
         updates.syncPrompt = document.getElementById('mt_syncPrompt').value;
         updateSettings(updates);
-        toastr.success('提示词注入设置已保存');
+        notify('success', '提示词注入设置已保存');
         return true;
     },
 };

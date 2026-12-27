@@ -17,6 +17,7 @@ import { tracePipeline } from '../utils/pipelineTrace.js';
 import { GENERATION_RUN_PHASE } from './generationRunState.js';
 import { getPendingFinalizerDependencies } from './generationFinalize.js';
 import { getPendingTableReplay } from '../table/tableEditReplayLifecycle.js';
+import { notify } from '../utils/notifications.js';
 
 let generationStartError = null;
 
@@ -146,7 +147,7 @@ export function interceptGeneration(_chat, _contextSize, abort, type) {
         abort(true);
         resetTransientGenerationState({ clearPendingBaseTable: true });
         console.error('[MemoryTable] 生成准备失败，已阻止本轮请求:', error);
-        toastr.error(error.message, 'MemoryTable 已停止生成', { escapeHtml: true });
+        notify('error', error.message, 'MemoryTable 已停止生成');
     }
 }
 

@@ -1,7 +1,7 @@
 /**
  * 异步模型 OpenAI-compatible 客户端。
  *
- * 只负责异步任务校验、流式请求与任务错误语义，连接来自通用基础模型。
+ * 只负责异步任务校验、流式请求与任务错误语义，连接来自通用基础模型，模型由异步处理页选择。
  * 不理解绘图协议，不处理表格状态。
  *
  * @module asyncData/asyncModelClient
@@ -15,8 +15,10 @@ import { normalizeBaseUrl, getGeneralModelConnection, postChatCompletion } from 
 export function getAsyncConfigError(settings = {}) {
     if (!settings.asyncProcessingEnabled) return '未启用异步处理';
     if (!settings.asyncRequestTemplate) return '请先在异步设置中导入请求预设';
-    if (!normalizeBaseUrl(settings.generalBaseUrl) || !String(settings.generalApiKey ?? '').trim()
-        || !String(settings.generalModel ?? '').trim()) return '请先填写通用基础模型的地址、API Key 和模型';
+    if (!normalizeBaseUrl(settings.generalBaseUrl) || !String(settings.generalApiKey ?? '').trim()) {
+        return '请先在设置总览填写通用基础模型的 URL 和 API Key';
+    }
+    if (!String(settings.asyncProcessingModel ?? '').trim()) return '请先在异步处理页选择模型';
     if (!String(settings.asyncProcessingSystemPrompt ?? '').trim()) return '请先填写异步任务系统提示词';
     return '';
 }
@@ -42,7 +44,7 @@ export async function requestAsyncDrawing(settings, requestBody, externalSignal,
     });
     try {
         tracePipeline('request.started', traceContext);
-        const response = await awaitWithSignal(postChatCompletion(getGeneralModelConnection(settings), requestBody, {
+        const response = await awaitWithSignal(postChatCompletion(getGeneralModelConnection(settings, settings.asyncProcessingModel), requestBody, {
             signal, headers: { Accept: 'text/event-stream, application/json', 'X-CPA-Anti-Truncation': '1' },
         }), signal);
 

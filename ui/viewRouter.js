@@ -9,6 +9,7 @@
  */
 
 import { createMemoizedModuleLoader } from '../utils/optionalModuleLoader.js';
+import { notify } from '../utils/notifications.js';
 
 const VIEW_NAMES = Object.freeze(['data', 'template', 'settings', 'debug']);
 const VIEW_CONTAINER_IDS = Object.freeze({
@@ -224,5 +225,5 @@ function settleFeatureResult(result, { onError, view, action } = {}) {
 
 function reportViewError(error, context) {
     console.error('[MemoryTable] 抽屉视图操作失败:', context, error);
-    toastr.error(error.message, 'MemoryTable', { escapeHtml: true });
+    notify('error', error.message, 'MemoryTable');
 }

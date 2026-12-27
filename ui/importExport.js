@@ -10,6 +10,7 @@
 import { getSettings, replaceSettings } from '../settings/settings.js';
 import { getNonExportableSettingKeys } from '../settings/settingsSchema.js';
 import { deepClone } from '../utils/helpers.js';
+import { notify } from '../utils/notifications.js';
 
 export function downloadJsonFile(filename, data) {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -56,7 +57,7 @@ function createSettingsExportPayload() {
 
 export function exportAllSettingsToFile() {
     downloadJsonFile('memorytable-settings.json', createSettingsExportPayload());
-    toastr.success('设置已导出');
+    notify('success', '设置已导出');
 }
 
 export async function importAllSettingsFromFile({ afterImport } = {}) {
@@ -66,9 +67,9 @@ export async function importAllSettingsFromFile({ afterImport } = {}) {
 
         replaceSettings(data);
         await afterImport?.();
-        toastr.success('设置已导入');
+        notify('success', '设置已导入');
     } catch (error) {
-        toastr.error(`导入失败：${error.message}`, 'MemoryTable', { escapeHtml: true });
+        notify('error', `导入失败：${error.message}`, 'MemoryTable');
         console.error('[MemoryTable] 设置导入失败:', error);
     }
 }

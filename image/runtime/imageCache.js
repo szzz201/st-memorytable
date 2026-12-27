@@ -10,6 +10,7 @@ import { createDatabaseOpener, requestToPromise, transactionToPromise, observeTr
 
 import { acquireImageObjectUrl, releaseImageObjectUrlOwner, isBlob, requireImageBlob } from './imageObjectUrlRegistry.js';
 import { awaitWithSignal, createRequestDeadline } from '../../utils/requestDeadline.js';
+import { notify } from '../../utils/notifications.js';
 
 const DB_NAME = 'memorytable_novelai_cache';
 const DB_VERSION = 2;
@@ -356,13 +357,13 @@ async function estimateOriginStorage() {
 
 function notifyQuotaExceeded() {
     const message = '浏览器存储空间不足，本次图片未保存；已有图片不会被自动删除。请在缓存页手动选择要删除的图片。';
-    toastr.error(message, 'MemoryTable');
+    notify('error', message, 'MemoryTable');
 }
 
 function notifyStorageError(error) {
     console.error('[MemoryTable] 图片本地保存失败:', error);
     const message = '图片已生成，但本地保存失败。请在关闭页面前保存图片；已有图片不会被删除。';
-    toastr.warning(message, 'MemoryTable');
+    notify('warning', message, 'MemoryTable');
 }
 
 function isStorageIoError(error) {

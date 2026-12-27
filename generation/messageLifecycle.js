@@ -1,7 +1,7 @@
 import { configureLifecyclePorts } from './lifecyclePorts.js';
 import { installHostMessageView } from './hostMessageView.js';
 import { eventSource, event_types } from '/script.js';
-import { onMessageReceived, onGenerationStopped, onGenerationEnded } from './generationFinalize.js';
+import { onMessageReceived, onReplyStored, onGenerationStopped, onGenerationEnded } from './generationFinalize.js';
 import { onStreamTokenReceived } from './generationStream.js';
 import { onChatChanged, onGroupChatCreated, onMessageEdited, onMessageUpdated, onMessageSwiped, onMessageDeleted, onMessageSwipeDeleted, onMessageSent } from './chatHistoryEvents.js';
 import { handleGenerationStarted } from './generationStart.js';
@@ -25,6 +25,8 @@ export function registerMessageLifecycleHandlers({
 
     installHostMessageView();
 
+    // 其他插件可能在这个事件里重绘回复，先认领再轮到它们。
+    eventSource.makeFirst(event_types.MESSAGE_RECEIVED, onReplyStored);
     eventSource.on(event_types.CHARACTER_MESSAGE_RENDERED, onMessageReceived);
     eventSource.on(event_types.STREAM_TOKEN_RECEIVED, onStreamTokenReceived);
     // These host events are emitted without awaiting their listener chains.

@@ -11,7 +11,7 @@ export function buildTextModelUrl(baseUrl, path) {
     return `${root}${path}`;
 }
 
-export function getGeneralModelConnection(settings, model = settings.generalModel) {
+export function getGeneralModelConnection(settings, model) {
     return {
         baseUrl: normalizeBaseUrl(settings.generalBaseUrl),
         apiKey: settings.generalApiKey.trim(),

@@ -11,6 +11,7 @@ import { renderButton, renderEmpty, renderIconButton } from '../settingsUi.js';
 import { clearNovelAiCache, deleteCachedImage, getCachedImage, getNovelAiCachePage } from '../../../image/runtime/imageCache.js';
 import { copyTextToClipboard } from '../../../utils/clipboard.js';
 import { acquireImageObjectUrl, releaseImageObjectUrlOwner } from '../../../image/runtime/imageObjectUrlRegistry.js';
+import { notify } from '../../../utils/notifications.js';
 
 const CACHE_VIEW_PAGE_SIZE = 24;
 
@@ -233,5 +234,5 @@ function formatSize(size) {
 }
 
 function showToast(type, message) {
-    toastr[type](message, 'MemoryTable');
+    notify(type, message, 'MemoryTable');
 }

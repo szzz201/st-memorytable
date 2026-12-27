@@ -9,6 +9,7 @@
  */
 
 import { getMessageId } from '../../host/messageDom.js';
+import { notify } from '../../utils/notifications.js';
 
 export function formatImageJobError(error) {
     const message = error?.message || String(error);
@@ -22,7 +23,7 @@ export function formatImageJobError(error) {
 }
 
 export function showToast(type, message) {
-    toastr[type](message, 'MemoryTable');
+    notify(type, message, 'MemoryTable');
 }
 
 export function sleep(ms) {

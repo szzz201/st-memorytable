@@ -4,6 +4,7 @@ import { getAudioCache } from './audioCache.js';
 import { getVoiceSlotKey } from '../model/voiceArtifactRef.js';
 import { createDialogueScanner } from '../model/dialogueParser.js';
 import { getVisibleVoiceText } from './voiceText.js';
+import { notify } from '../../utils/notifications.js';
 
 let playback = null;
 let initialized = false;
@@ -102,7 +103,7 @@ async function playQuote(element) {
         if (playback !== state) return;
         stopVoicePlayback();
         console.error('[MemoryTable] 语音播放失败:', error);
-        toastr.error(error.message, '语音播放失败', { escapeHtml: true });
+        notify('error', error.message, '语音播放失败');
     }
 }
 

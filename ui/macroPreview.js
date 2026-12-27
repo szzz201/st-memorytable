@@ -9,6 +9,7 @@ import { PART_MACROS, PART_MACRO_SEPARATOR } from '../settings/drawingTable.js';
 import { createResolverSession } from '../message/compile/macroResolver.js';
 import { escapeHtml } from '../utils/html.js';
 import { getIdentityColumnIndex } from '../table/model/tableSchema.js';
+import { notify } from '../utils/notifications.js';
 
 // ---------------------------------------------------------------------------
 //  行宏预览弹出
@@ -54,7 +55,7 @@ export function showRowMacroPreview(tableId, rowIdx, anchorEl) {
     const identityIndex = getIdentityColumnIndex(table.columns);
     const rowName = identityIndex >= 0 ? String(row[identityIndex] ?? '').trim() : '';
     if (!rowName) {
-        toastr.info('人物姓名为空，无法预览宏');
+        notify('info', '人物姓名为空，无法预览宏');
         return;
     }
 
@@ -80,7 +81,7 @@ export function showRowMacroPreview(tableId, rowIdx, anchorEl) {
     }
 
     if (entries.length === 0) {
-        toastr.info(`未匹配到任何宏: ${rowName}`);
+        notify('info', `未匹配到任何宏: ${rowName}`);
         return;
     }
 

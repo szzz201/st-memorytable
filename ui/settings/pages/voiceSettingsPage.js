@@ -14,6 +14,7 @@ import { VOICE_CATEGORY_COLUMN_KEY, normalizeVoiceCategories } from '../../../vo
 import { getCharacterVoiceBindings, syncCharacterVoiceBindings } from '../../../table/characterVoiceStore.js';
 import { normalizeRowName } from '../../../table/model/tableIdentityIndex.js';
 import { updateVoiceConcurrency } from '../../../voice/voiceRuntimeBridge.js';
+import { notify } from '../../../utils/notifications.js';
 
 const TTS_SETTING_KEYS = ['ttsAdapter', 'ttsBaseUrl', 'ttsApiKey', 'ttsModel', 'ttsMaxConcurrency', 'speakerRecognitionModel', 'speakerRecognitionPrompt'];
 
@@ -117,7 +118,7 @@ async function fetchTtsModelList(button, { isCurrent }) {
     const urlInput = document.getElementById('mt_ttsBaseUrl');
     if (!urlInput.reportValidity()) return;
     if (!settings.ttsBaseUrl) {
-        toastr.warning('请先填写 TTS 的 URL');
+        notify('warning', '请先填写 TTS 的 URL');
         return;
     }
     const root = document.getElementById('mt_tts_settings_editor');
@@ -199,7 +200,7 @@ async function handleVoiceSettingsClick(event, { pageId, render, isCurrent }) {
             if (!document.getElementById('mt_ttsMaxConcurrency').reportValidity()) return true;
             updateSettings(captureTtsDraft());
             updateVoiceConcurrency(getSettings());
-            toastr.success('语音与识别设置已保存');
+            notify('success', '语音与识别设置已保存');
             return true;
         }
         if (button.id === 'mt_tts_fetch_models') {
@@ -236,7 +237,7 @@ async function handleVoiceSettingsClick(event, { pageId, render, isCurrent }) {
     const table = getPrimaryTable();
     if (table && syncCharacterVoiceBindings(table)) requestChatSave();
     await render();
-    toastr.success('音色库已保存');
+    notify('success', '音色库已保存');
     return true;
 }
 

@@ -21,6 +21,7 @@ import { createSegmentAnchoredProjectionBlocks } from '../image/model/segmentAnc
 import { createImageProjectionGroups, mergeImageProjectionGroups, projectionGroupsToBlocks, readImageProjectionGroupState, reconcileImageProjectionGroupsForSourceTransition, rebaseImageProjectionGroupsForSourceExtension, writeImageProjectionGroups } from '../image/model/imageProjectionGroupState.js';
 import { createDrawingBlockArtifactSlotKey } from '../image/model/drawingBlock.js';
 import { tracePipeline } from '../utils/pipelineTrace.js';
+import { notify } from '../utils/notifications.js';
 
 const ASYNC_DRAWING_PROJECTION_LAYER = 'asyncDrawingBlocks';
 const activeAsyncDrawingSessions = new Set();
@@ -74,11 +75,7 @@ export function createAsyncDrawingSession(
         isCurrent,
         runId: generationFrame?.runId || '',
         onFatal: error => {
-            toastr.error(
-                session.getSafeErrorSummary(error).message,
-                'MemoryTable 异步处理已停止',
-                { escapeHtml: true },
-            );
+            notify('error', session.getSafeErrorSummary(error).message, 'MemoryTable 异步处理已停止');
         },
         onCommit: (_meta, drawingBlocks) => {
             renderAsyncDrawingSessionMessage(session, chatId, chatMsg, { persist: false });

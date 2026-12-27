@@ -36,6 +36,7 @@ export class GenerationTextFrame {
         this.existingPrefix = String(existingPrefix ?? '');
         this.transportGeneratedText = '';
         this.hasTransportSnapshot = false;
+        this.hasReply = false;
         this.committedMessageText = null;
         this.committedGeneratedText = null;
         this.baseTable = cloneTable(baseTable);
@@ -87,6 +88,12 @@ export class GenerationTextFrame {
         }
         this.messageId = normalized;
         return this.messageId;
+    }
+
+    /** 本轮回复已经写进这条消息，正式提交之前只有本轮生成可以处理它。 */
+    bindReply(messageId) {
+        this.bindMessage(messageId);
+        this.hasReply = true;
     }
 
     consumeCumulativeGeneratedText(cumulativeGeneratedText) {

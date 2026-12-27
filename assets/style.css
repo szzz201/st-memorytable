@@ -144,13 +144,15 @@
 /* ===================== 设置窗口：框架 ===================== */
 
 #memorytable_settings_dialog {
+    /* 键盘遮住的高度，由 settingsKeyboard.js 写入。 */
+    --mt-keyboard: 0px;
     --mt-gutter: 32px;
     --mt-scrollbar: 10px;
     position: fixed;
-    inset: 0;
+    inset: 0 0 var(--mt-keyboard);
     width: min(940px, calc(100vw - 32px));
     max-width: none;
-    height: min(720px, calc(100dvh - 32px));
+    height: min(720px, calc(100dvh - 32px - var(--mt-keyboard)));
     max-height: none;
     margin: auto;
     padding: 0;
@@ -287,6 +289,9 @@
     }
 
     .mt-page { display: flex; flex: 1 0 auto; flex-direction: column; }
+
+    /* 字号不小于 16px，避免 iOS 在它短暂获得焦点时放大页面。 */
+    .mt-focus-relay { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; font-size: 16px; opacity: 0; pointer-events: none; }
 }
 
 /* ===================== 设置窗口：版式 ===================== */
@@ -449,45 +454,66 @@
 
     .mt-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    .mt-menu {
+    .mt-select-menu {
         position: fixed;
         z-index: 3;
-        min-width: 170px;
         padding: 5px;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scroll-padding: 5px;
         border: 1px solid var(--mt-line);
         border-radius: 12px;
         background: var(--mt-float);
         box-shadow: 0 16px 48px #0006;
     }
 
-    .mt-menu-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        width: 100%;
-        min-height: 34px;
-        margin: 0;
-        padding: 6px 10px;
-        border: 0;
-        border-radius: 8px;
-        background: none;
-        color: inherit;
-        font: inherit;
-        text-align: left;
-        cursor: pointer;
+    .mt-select-list {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
 
-        svg { width: 16px; height: 16px; color: var(--mt-muted); }
-        &:is(button:hover, [data-active="true"]) { background: var(--mt-fill); }
+        &::-webkit-scrollbar { display: none; }
+    }
+
+    /* 滚动条放在列表里并保持吸顶，滚轮和触摸经过它时仍然滚动列表。 */
+    .mt-select-scrollbar {
+        display: none;
+        position: sticky;
+        z-index: 1;
+        top: 0;
+        height: 0;
+    }
+
+    .mt-select-track { position: absolute; top: 0; right: -14px; width: 14px; }
+    .mt-select-thumb { position: relative; }
+
+    :is(.mt-select-track, .mt-select-thumb)::before {
+        position: absolute;
+        inset: 0 1px 0 auto;
+        width: 5px;
+        border-radius: 3px;
+        background: var(--mt-fill);
+        content: '';
+    }
+
+    .mt-select-thumb::before { background: color-mix(in oklab, var(--mt-text) 56%, var(--mt-float)); }
+
+    .mt-select-menu[data-scrollable] {
+        .mt-select-list { padding-right: 14px; }
+        .mt-select-scrollbar { display: block; }
     }
 
     .mt-select-option {
+        display: flex;
+        align-items: center;
         justify-content: space-between;
+        gap: 10px;
+        min-height: 34px;
+        margin: 0;
+        padding: 6px 10px;
+        border-radius: 8px;
+        cursor: pointer;
 
         > span { min-width: 0; overflow-wrap: anywhere; }
-        svg { color: var(--mt-accent-ink); }
+        svg { width: 16px; height: 16px; color: var(--mt-accent-ink); }
+        &[data-active="true"] { background: var(--mt-fill); }
         &[aria-disabled="true"] { color: var(--mt-muted); opacity: .6; cursor: default; }
     }
 
@@ -802,7 +828,7 @@
         --mt-gutter: 16px;
         --mt-scrollbar: 4px;
         width: min(100vw, 620px);
-        height: calc(100dvh - 20px);
+        height: calc(100dvh - 20px - var(--mt-keyboard));
         margin: auto auto 0;
         border-width: 1px 0 0;
         border-radius: 18px 18px 0 0;
@@ -837,7 +863,7 @@
         .mt-icon-button { width: 40px; height: 40px; }
         .mt-header .mt-icon-button { width: 36px; height: 36px; }
         .mt-select-trigger { height: 42px; }
-        .mt-menu-item { min-height: 44px; }
+        .mt-select-option { min-height: 44px; }
         .mt-segments button { height: 36px; }
         .mt-modes { gap: 12px; }
         .mt-mode-window { aspect-ratio: 4 / 5; }
@@ -866,7 +892,7 @@
 }
 
 @media (max-height: 560px) {
-    #memorytable_settings_dialog { height: calc(100dvh - 12px); }
+    #memorytable_settings_dialog { height: calc(100dvh - 12px - var(--mt-keyboard)); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -878,6 +904,93 @@
         @starting-style {
             &[open] { opacity: 0; translate: 0 14px; }
         }
+    }
+}
+
+/* ===================== 通知 ===================== */
+
+/* 聊天页的主题千差万别，通知在那里固定用深色；在设置窗口和它的弹窗里跟随其明暗模式。 */
+#memorytable_notices {
+    --mt-gap: 28px;
+    position: fixed;
+    inset: 0 0 auto;
+    width: min(460px, 100%);
+    height: auto;
+    max-height: 50dvh;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 12px) max(12px, env(safe-area-inset-right)) var(--mt-gap) max(12px, env(safe-area-inset-left));
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    border: 0;
+    background: none;
+    color: light-dark(#1e2026, #e6e6ea);
+    color-scheme: dark;
+    font: 14px/1.5 -apple-system, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    text-align: left;
+    /* 只有通知本身接收点击。内容超出时上下渐隐，提示还能滚动。 */
+    pointer-events: none;
+    scrollbar-width: none;
+    mask-image: linear-gradient(transparent, #000 calc(env(safe-area-inset-top) + 12px), #000 calc(100% - var(--mt-gap)), transparent);
+
+    &, * { box-sizing: border-box; text-shadow: none; }
+    &:popover-open { display: flex; flex-direction: column; gap: 8px; }
+    &::-webkit-scrollbar { display: none; }
+
+    .mt-notice {
+        --mt-tone: light-dark(#3a6ecb, #8fb2f2);
+        display: grid;
+        flex: none;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: start;
+        gap: 10px;
+        padding: 10px 8px 10px 14px;
+        border: 1px solid color-mix(in oklab, var(--mt-tone) 38%, transparent);
+        border-radius: 14px;
+        background: color-mix(in oklab, var(--mt-tone) 9%, light-dark(#fff, #29292c));
+        box-shadow: 0 4px 14px #0003;
+        cursor: pointer;
+        pointer-events: auto;
+
+        &[data-type="success"] { --mt-tone: light-dark(#2f9461, #6cc495); }
+        &[data-type="warning"] { --mt-tone: light-dark(#a86400, #eab464); }
+        &[data-type="error"] { --mt-tone: light-dark(#ae2a40, #f0909a); }
+    }
+
+    svg { display: block; width: 20px; height: 20px; }
+    .mt-notice > svg { margin-top: 6px; color: var(--mt-tone); }
+    .mt-notice > div { align-self: center; padding-block: 5px; }
+    strong { display: block; font-size: 13px; font-weight: 600; }
+    strong:empty { display: none; }
+    p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+    button {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        color: inherit;
+        opacity: .7;
+        cursor: pointer;
+
+        svg { width: 16px; height: 16px; }
+        &:hover { background: color-mix(in oklab, currentColor 12%, transparent); opacity: 1; }
+        &:focus-visible { outline: 2px solid var(--mt-tone); outline-offset: -2px; opacity: 1; }
+    }
+}
+
+:is(#memorytable_settings_dialog, .mt-settings-popup) > #memorytable_notices { color-scheme: inherit; }
+
+@media (max-width: 700px) {
+    #memorytable_notices {
+        font-size: 15px;
+        button { width: 40px; height: 40px; }
+        .mt-notice > svg { margin-top: 10px; }
+        .mt-notice > div { padding-block: 8px; }
     }
 }
 

@@ -14,6 +14,7 @@ import { initDrawer, refreshDataView } from './ui/drawerController.js';
 import { createOptionalFeatureHandle, scheduleIdleModulePreload } from './utils/optionalModuleLoader.js';
 import { getImageArtifactOutbox } from './image/imageArtifactOutbox.js';
 import { saveWhenPageHides } from './host/chatPersistence.js';
+import { notify } from './utils/notifications.js';
 
 export { DEFAULT_SETTINGS, EXTENSION_NAME, getSettings, replaceSettings, updateSettings } from './settings/settings.js';
 
@@ -33,7 +34,7 @@ jQuery(() => {
     void initialize().catch(error => {
         reportStartupFailure(error);
         console.error('[MemoryTable] 初始化失败:', error);
-        toastr.error(`MemoryTable 初始化失败：${error.message}`);
+        notify('error', `MemoryTable 初始化失败：${error.message}`);
     });
 });
 

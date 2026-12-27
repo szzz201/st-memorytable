@@ -65,7 +65,7 @@ const BASE_SETTING_DEFINITIONS = {
         export: false,
 
     },
-    generalModel: {
+    asyncProcessingModel: {
         default: '',
         type: 'string',
 

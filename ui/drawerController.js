@@ -12,6 +12,7 @@ import { doNavbarIconClick } from '/script.js';
 import { EXTENSION_NAME } from '../settings/settings.js';
 import { createLazyDrawerRenderer } from './lazyDrawerRenderer.js';
 import { initSettingsWindow } from './settings/settingsWindowController.js';
+import { notify } from '../utils/notifications.js';
 
 const lazyRenderer = createLazyDrawerRenderer(() => import('./viewRouter.js'));
 
@@ -76,5 +77,5 @@ async function runRendererAction(action) {
 
 function reportRendererError(error) {
     console.error('[MemoryTable] 界面加载失败:', error);
-    toastr.error('MemoryTable 界面加载失败，请重试', 'MemoryTable');
+    notify('error', 'MemoryTable 界面加载失败，请重试', 'MemoryTable');
 }

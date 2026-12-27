@@ -1,7 +1,7 @@
 /**
  * 纯流式宏处理 runner。
  *
- * 不依赖 SillyTavern 运行时、DOM、toastr。
+ * 不依赖 SillyTavern 运行时、DOM 和通知。
  *
  * 追加文本增量消费；宿主改写旧文本时回退到最近 token 检查点。
  * 已完成 token 的表格版本和输出前缀复用，不依赖 DOM 反推语义。

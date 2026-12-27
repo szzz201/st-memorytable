@@ -20,6 +20,7 @@ import {
     normalizePromptPresetShape,
     promptPresetToSettingsValues,
 } from '../../../settings/settingsSchema.js';
+import { notify } from '../../../utils/notifications.js';
 
 const DEFAULT_PROMPT_PRESET_ID = '默认';
 const PROMPT_PRESET_EXPORT_TYPE = 'memorytable-novelai-prompt-presets';
@@ -313,5 +314,5 @@ function pickFile(accept) {
 }
 
 function showToast(type, message) {
-    toastr[type](message, 'MemoryTable', { escapeHtml: true });
+    notify(type, message, 'MemoryTable');
 }

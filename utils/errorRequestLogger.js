@@ -139,7 +139,7 @@ function sanitizeRequest(input) {
     return {
         method: 'POST',
         endpoint: '/chat/completions',
-        model: safeText(settings.generalModel),
+        model: safeText(settings.asyncProcessingModel),
         timeoutMs: settings.asyncProcessingTimeoutMs,
         retryLimit: settings.asyncProcessingRetryCount,
         payload: sanitizeValue(input.requestPayload, 0, inputSecrets(input)),

@@ -10,6 +10,7 @@ import { redactSensitiveText } from '../utils/redaction.js';
 import { resetChatReadingPosition } from '../projection/chatReadingPosition.js';
 import { trackReplyWork } from '../host/chatPersistence.js';
 import { clearGenerationPrompts } from '../prompt/promptInjector.js';
+import { notify } from '../utils/notifications.js';
 
 export const generationState = new GenerationRunState({
     cancelAsyncRuns: cancelLoadedAsyncRuns,
@@ -54,11 +55,7 @@ export function reportRuntimeFailure(error, title, settingsSnapshot = getSetting
     ];
     const detail = redactSensitiveText(error.message, secrets).slice(0, 2000);
     console.error(`[${title}]`, redactSensitiveText(error.stack || error.message, secrets));
-    toastr.error(
-        detail,
-        title,
-        { escapeHtml: true },
-    );
+    notify('error', detail, title);
 }
 
 export function reportImageSubmissionError(error, { messageId = null, settingsSnapshot } = {}) {

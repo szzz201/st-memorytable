@@ -1,6 +1,7 @@
 import { updateSettingsWindowNavigation } from './settingsUi.js';
 import { SETTINGS_PAGES } from './settingsPages.js';
 import { navigateSettingsWindow } from './settingsWindowController.js';
+import { notify } from '../../utils/notifications.js';
 
 /** Dispatch settings events to the active page and reject obsolete async renders. */
 let settingsSubView = 'main';
@@ -121,7 +122,7 @@ function createControllerContext() {
 function requestSettingsRender() {
     return renderSettingsView().catch(error => {
         console.error('[MemoryTable] 设置视图加载失败:', error);
-        toastr.error('MemoryTable 设置界面加载失败，请重试', 'MemoryTable');
+        notify('error', 'MemoryTable 设置界面加载失败，请重试', 'MemoryTable');
         return false;
     });
 }

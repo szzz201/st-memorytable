@@ -6,6 +6,7 @@ import { PersistenceCoordinator } from '../utils/persistenceCoordinator.js';
 import { tracePipeline } from '../utils/pipelineTrace.js';
 import { getActiveMessageBranchId } from '../message/model/messageSwipeState.js';
 import { createRequestDeadline, awaitWithSignal } from '../utils/requestDeadline.js';
+import { notify } from '../utils/notifications.js';
 
 const QUIET_MS = 1000;
 const MAX_REPLY_WAIT_MS = 10000;
@@ -130,7 +131,7 @@ async function writeChat(queue) {
     while (isChatSaving) await new Promise(resolve => setTimeout(resolve, 100));
     const context = getContext();
     if (!isHostChatIdentityCurrent(identity, context)) {
-        if (urgent) toastr.warning('切换聊天前的最后一次修改没来得及保存。', 'MemoryTable');
+        if (urgent) notify('warning', '切换聊天前的最后一次修改没来得及保存。', 'MemoryTable');
         throw Object.assign(new Error('聊天已经切换，无法再写入原来的聊天'), { code: 'CHAT_CHANGED_BEFORE_SAVE' });
     }
     // 保存过程中用户可能换聊天。读回目标必须和这次写入一起确定。

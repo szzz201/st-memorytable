@@ -1,7 +1,7 @@
 import { renderGroup, renderSettingsLink, renderToggle } from '../settingsUi.js';
 import { SETTINGS_SIDEBAR } from '../settingsPages.js';
 import { getSettingsAppearanceLabel } from '../settingsAppearance.js';
-import { renderGeneralModelSettingsHtml, fetchGeneralModelList, handleGeneralModelField } from './generalModelSettings.js';
+import { renderGeneralModelSettingsHtml, handleGeneralModelBlur } from './generalModelSettings.js';
 import { getSettings, updateSettings } from '../../../settings/settings.js';
 
 function injectionDetail(settings) {
@@ -36,21 +36,10 @@ function renderMainSettingsHtml(settings) {
 
 export const page = {
     render(container) { container.innerHTML = renderMainSettingsHtml(getSettings()); },
-    async click(event, ctx) {
-        const btn = event.target?.closest?.('button');
-        if (btn?.id !== 'mt_generalFetchModels') return false;
-        await fetchGeneralModelList(btn, {
-            ...ctx,
-            select: document.getElementById('mt_generalModel'),
-            selectedModel: () => getSettings().generalModel,
-        });
-        return true;
-    },
     change(event, ctx) {
-        if (handleGeneralModelField(event, 'change')) return true;
         if (event.target?.id !== 'mt_enabled') return false;
         updateSettings({ enabled: event.target.checked });
         return ctx.render();
     },
-    blur(event) { return handleGeneralModelField(event, 'blur'); },
+    blur: handleGeneralModelBlur,
 };

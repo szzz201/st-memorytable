@@ -35,7 +35,7 @@ THE SOFTWARE.
 
 ## ISC
 
-[设置界面](ui/settings/settingsUi.js)使用 [Lucide 图标](https://lucide.dev/license)。源自 Feather 的图标适用上方的 MIT 许可。
+[设置界面](ui/settings/settingsUi.js)和[通知](utils/notifications.js)使用 [Lucide 图标](https://lucide.dev/license)。源自 Feather 的图标适用上方的 MIT 许可。
 
 ```text
 Copyright (c) 2026 Lucide Icons and Contributors

@@ -2,6 +2,7 @@ import { renderExtensionTemplateAsync } from '/scripts/extensions.js';
 import { EXTENSION_NAME } from '../../settings/settings.js';
 import { BRAND_MARK, settingsIcon, renderSettingsSidebarHtml, updateSettingsWindowNavigation } from './settingsUi.js';
 import { initSettingsSelects } from './settingsSelect.js';
+import { initSettingsKeyboard } from './settingsKeyboard.js';
 import { applySettingsAppearance } from './settingsAppearance.js';
 import { SETTINGS_PAGES } from './settingsPages.js';
 
@@ -19,6 +20,7 @@ export async function initSettingsWindow({ renderView }) {
     for (const mark of dialog.querySelectorAll('.mt-brand-mark')) mark.innerHTML = BRAND_MARK;
     dialog.querySelector('.mt-sidebar nav').innerHTML = renderSettingsSidebarHtml();
     initSettingsSelects(content);
+    initSettingsKeyboard(dialog, content);
     applySettingsAppearance();
 
     const entry = document.createElement('div');

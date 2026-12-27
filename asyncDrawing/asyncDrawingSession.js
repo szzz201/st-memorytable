@@ -23,6 +23,7 @@ import { tracePipeline } from '../utils/pipelineTrace.js';
 import { redactSensitiveText } from '../utils/redaction.js';
 import { awaitWithSignal, sleepWithSignal } from '../utils/requestDeadline.js';
 import { getAsyncResultDrawings, getAsyncResultTableUpdates, ASYNC_REQUEST_KEYS, ASYNC_SEGMENT_KEYS } from './asyncDrawingProtocol.js';
+import { notify } from '../utils/notifications.js';
 
 const LOG_PREFIX = '[MemoryTable][AsyncDrawing]';
 
@@ -497,12 +498,13 @@ export class AsyncDrawingSession {
             }
         }
         if (!fatalHandled) {
-            toastr.error('本轮异步绘图处理失败', 'MemoryTable');
+            notify('error', '本轮异步绘图处理失败', 'MemoryTable');
         }
     }
 
     notifyAutomaticRetry(job, maxRetries) {
-        toastr.warning(
+        notify(
+            'warning',
             `异步绘图批次失败，正在自动重试（${job.retryCount}/${maxRetries}）`,
             'MemoryTable',
         );

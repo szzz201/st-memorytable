@@ -1,11 +1,14 @@
 import { createSettingBindings } from '../settingBindings.js';
-import { renderButton, renderEditorGroup, renderGroup, renderNumberField, renderToggle } from '../settingsUi.js';
+import { renderButton, renderEditorGroup, renderField, renderGroup, renderNumberField, renderToggle } from '../settingsUi.js';
 import { downloadJsonFile, readJsonFromUserFile } from '../../importExport.js';
 import { getSettingDefinition } from '../../../settings/settingsSchema.js';
 import { getSettings, updateSettings } from '../../../settings/settings.js';
 import { getAsyncConfigError } from '../../../asyncDrawing/asyncModelClient.js';
+import { renderTextModelOptions, fetchGeneralModelList } from './generalModelSettings.js';
+import { notify } from '../../../utils/notifications.js';
 
 const settingBindings = createSettingBindings([
+    { key: 'asyncProcessingModel', id: 'mt_asyncProcessingModel', event: 'change', read: 'value' },
     { key: 'asyncProcessingHanThreshold', id: 'mt_asyncProcessingHanThreshold', event: 'blur', read: 'integer' },
     { key: 'asyncProcessingRetryCount', id: 'mt_asyncProcessingRetryCount', event: 'blur', read: 'integer' },
     { key: 'asyncProcessingTimeoutMs', id: 'mt_asyncProcessingTimeoutMs', event: 'blur', read: 'integer' },
@@ -42,13 +45,16 @@ function renderAsyncProcessingSettingsHtml(settings) {
     const threshold = getSettingDefinition('asyncProcessingHanThreshold');
     const retry = getSettingDefinition('asyncProcessingRetryCount');
     return renderGroup({ note: [
-        '使用设置总览中的通用基础模型。',
+        'URL 和 API Key 使用设置总览中的通用基础模型。',
         '<span id="mt_async_config_error" role="alert" hidden></span>',
     ] },
         renderToggle({
             id: 'mt_asyncProcessingEnabled', label: '启用异步模式', checked: settings.asyncProcessingEnabled,
             hint: settings.enabled ? '开启后只暂停同步生成提示词，人物表数据仍按独立开关注入。' : '插件已关闭。可提前配置异步模式，启用插件后生效。',
         })
+        + renderField({ id: 'mt_asyncProcessingModel', label: '模型' },
+            `<select id="mt_asyncProcessingModel">${renderTextModelOptions(settings, settings.asyncProcessingModel)}</select>`
+            + renderButton({ id: 'mt_asyncFetchModels', label: '拉取模型' }))
         + renderNumberField({
             id: 'mt_asyncProcessingHanThreshold', label: '每批汉字数', hint: '正文达到该字数后发送一批', unit: '字',
             value: settings.asyncProcessingHanThreshold, min: threshold.min,
@@ -95,7 +101,7 @@ async function saveTemplate(fromFile, ctx) {
         for (const action of actions) action.disabled = false;
     }
     await ctx.render();
-    toastr.success('异步请求预设已保存');
+    notify('success', '异步请求预设已保存');
 }
 
 export const page = {
@@ -105,6 +111,13 @@ export const page = {
         if (!button) return false;
         document.getElementById('mt_async_template_error').hidden = true;
         switch (button.id) {
+            case 'mt_asyncFetchModels':
+                await fetchGeneralModelList(button, {
+                    isCurrent: ctx.isCurrent,
+                    select: document.getElementById('mt_asyncProcessingModel'),
+                    selectedModel: () => getSettings().asyncProcessingModel,
+                });
+                break;
             case 'mt_async_template_edit': showTemplateEditor(true); break;
             case 'mt_async_template_cancel': showTemplateEditor(false); break;
             case 'mt_async_template_save':
@@ -124,14 +137,20 @@ export const page = {
         return true;
     },
     change({ target }) {
+        const errorText = document.getElementById('mt_async_config_error');
+        const binding = settingBindings.find(target.id, 'change');
+        if (binding) {
+            updateSettings({ [binding.key]: settingBindings.read(target, binding) });
+            errorText.hidden = true;
+            return true;
+        }
         if (target.id !== 'mt_asyncProcessingEnabled') return false;
         const reason = target.checked && getAsyncConfigError({ ...getSettings(), asyncProcessingEnabled: true });
-        const errorText = document.getElementById('mt_async_config_error');
         errorText.hidden = !reason;
         if (reason) {
             target.checked = false;
             errorText.textContent = reason;
-            toastr.warning(reason, 'MemoryTable');
+            notify('warning', reason, 'MemoryTable');
             return true;
         }
         updateSettings({ asyncProcessingEnabled: target.checked });

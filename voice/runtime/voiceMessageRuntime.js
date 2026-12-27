@@ -18,6 +18,7 @@ import { getAudioCache, createAudioCacheKey } from './audioCache.js';
 import { getVoiceSlotKey, readVoiceArtifacts, writeVoiceArtifact } from '../model/voiceArtifactRef.js';
 import { getVisibleVoiceText } from './voiceText.js';
 import { initializeVoicePresentation, stopVoicePlayback } from './voicePresentation.js';
+import { notify } from '../../utils/notifications.js';
 
 export { projectVoiceIntoElement } from './voicePresentation.js';
 
@@ -183,5 +184,5 @@ async function runTask(task, settings, source, characterNames) {
 function reportVoiceFailure(error, settings) {
     const detail = redactSensitiveText(error.message, [settings.generalApiKey, settings.generalBaseUrl, settings.ttsApiKey, settings.ttsBaseUrl]);
     console.error('[MemoryTable] 语音处理失败:', detail);
-    toastr.error(detail, '语音处理失败', { escapeHtml: true });
+    notify('error', detail, '语音处理失败');
 }

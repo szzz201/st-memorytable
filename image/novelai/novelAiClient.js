@@ -12,6 +12,7 @@ import {
 import { getExtensionAssetUrl } from '../../host/extensionRuntime.js';
 import { withPaidRequestDeadline } from '../runtime/paidRequestDeadline.js';
 import { createRequestDeadline, awaitWithSignal } from '../../utils/requestDeadline.js';
+import { notify } from '../../utils/notifications.js';
 
 let jsZipLoadPromise = null;
 
@@ -516,5 +517,5 @@ function sleepWithAbort(ms, signal) {
 function showSafeRetryWarning({ retryCount, maxRetries, error } = {}) {
     const status = error?.status ? `HTTP ${error.status}` : '明确拒绝';
     const message = `NovelAI 已明确拒绝本次请求（${status}，未开始生成），正在安全重试 ${retryCount}/${maxRetries}…`;
-    toastr.warning(message, 'MemoryTable NovelAI');
+    notify('warning', message, 'MemoryTable NovelAI');
 }

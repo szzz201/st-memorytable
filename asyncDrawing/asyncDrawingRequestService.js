@@ -21,7 +21,7 @@ export async function sendAsyncDrawingRequest(
     assertAsyncConfigReady(settings);
     const frozenPromptContext = promptContext || freezeAsyncPromptContext(settings);
     const requestBody = assembleAsyncRequestBody(settings.asyncRequestTemplate, {
-        model: settings.generalModel,
+        model: settings.asyncProcessingModel,
         novelContent: frozenPromptContext.novelContent,
         systemPrompt: frozenPromptContext.systemPrompt,
         input: requestPayload,

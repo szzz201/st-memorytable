@@ -22,6 +22,7 @@ import { renderButton, renderEmpty, renderField, renderGroup, renderIconButton, 
 import { createVibeEncodingBinding, getVibeReferenceProblem } from '../../../image/novelai/novelAiReferenceModel.js';
 import { encodeVibeImage } from '../../../image/novelai/novelAiClient.js';
 import { createId, createThumbnail, deleteNovelAiAsset, getNovelAiAsset, processReferenceImage, putNovelAiAsset, readFileAsDataUrl } from '../../../image/novelai/novelAiAssetStore.js';
+import { notify } from '../../../utils/notifications.js';
 
 const encodingInFlight = new Set();
 
@@ -491,7 +492,5 @@ function areReferenceItemsEqual(left, right) {
 }
 
 function showToast(type, message) {
-    if (typeof toastr !== 'undefined' && toastr?.[type]) {
-        toastr[type](message, 'MemoryTable NovelAI', { escapeHtml: true });
-    }
+    notify(type, message, 'MemoryTable NovelAI');
 }

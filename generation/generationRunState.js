@@ -103,7 +103,7 @@ export class GenerationRunState {
 
     consumeCumulativeGeneratedText(cumulativeText, messageId) {
         const frame = this.requireGenerationFrame();
-        frame.bindMessage(messageId);
+        frame.bindReply(messageId);
         const delta = frame.consumeCumulativeGeneratedText(cumulativeText);
         return { frame, delta };
     }
@@ -125,6 +125,18 @@ export class GenerationRunState {
             throw new Error('MemoryTable generation frame is missing; generation-derived processing was stopped');
         }
         return this.generationFrame;
+    }
+
+    /** 非流式回复没有逐字事件，宿主写入消息时认领。 */
+    claimStoredReply(messageId, generationType, context) {
+        if (this.isFreshGeneratedMessage(messageId, generationType, context)) this.generationFrame.bindReply(messageId);
+    }
+
+    isReplyAwaitingCommit(messageId, context) {
+        return Boolean(this.pendingGeneratedMessage)
+            && this.generationFrame.hasReply
+            && this.generationFrame.messageId === messageId
+            && isHostChatIdentityCurrent(this.generationFrame.hostIdentity, context);
     }
 
     consumeFreshGeneratedMessage(chatId, generationType, context) {

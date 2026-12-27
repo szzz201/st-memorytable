@@ -6,6 +6,7 @@ import { ensureActiveMessageBranchId } from '../message/model/messageSwipeState.
 import { captureMessageBranchOwner, isMessageBranchOwnerCurrent } from '../message/model/messageBranchOwner.js';
 import { requestMessageProjection } from '../projection/messageProjectionCoordinator.js';
 import { readVoiceArtifacts } from './model/voiceArtifactRef.js';
+import { notify } from '../utils/notifications.js';
 
 const feature = createOptionalFeatureHandle(() => import('./runtime/voiceMessageRuntime.js'), {
     initialize: runtime => runtime.initializeVoiceRuntime(),
@@ -46,7 +47,7 @@ async function deliverVoiceFrame(frame) {
     } catch (error) {
         if (!current()) return;
         console.error('[MemoryTable] 语音运行时处理失败:', error);
-        toastr.error(error.message, '语音运行时处理失败', { escapeHtml: true });
+        notify('error', error.message, '语音运行时处理失败');
     } finally {
         if (finish) {
             if (loadingFrames.get(message) === frame) loadingFrames.delete(message);

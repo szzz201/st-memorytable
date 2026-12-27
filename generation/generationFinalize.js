@@ -19,6 +19,7 @@ import { ensureActiveMessageBranchId, reconcileClonedSwipeBranches } from '../me
 import { finalizeContinueProjectionState, renderStreamingMacroFrame as renderStreamingMacroFrameState } from './streamingMacroRender.js';
 import { commitDerivedMessageDisplay } from '../projection/messageDisplayCommit.js';
 import { streamingProcessor } from '/script.js';
+import { notify } from '../utils/notifications.js';
 
 /**
  * 消息接收时触发（AI 回复渲染完成）
@@ -37,6 +38,11 @@ const GENERATION_TERMINAL_MODE = Object.freeze({
     COMPLETED: 'completed',
     CANCELLED: 'cancelled',
 });
+
+/** 宿主写入回复后会先通知其他插件，再发出正式的渲染事件。 */
+export function onReplyStored(messageId, generationType) {
+    generationState.claimStoredReply(messageId, generationType, getContext());
+}
 
 export function onMessageReceived(chatId, generationType) {
     // getGroupChat renders greetings before publishing the group's metadata.
@@ -184,6 +190,11 @@ function claimGeneratedMessage(chatId, generationType, cancelled) {
         renderedType: generationType || '', reason: isFreshGeneration ? 'owned-generation' : 'not-current-generation',
     });
     if (cancelled && !isFreshGeneration) return null;
+    if (!isFreshGeneration && generationState.isReplyAwaitingCommit(chatId, context)) {
+        // 其他插件会在宿主正式提交之前重绘这条回复。这里只更新显示，表格由本轮生成提交。
+        requestMessageProjection(chatId, 'message-lifecycle');
+        return null;
+    }
     if (!isFreshGeneration && getTableHistoryConflict()) {
         requestMessageProjection(chatId, 'table-history-failed');
         return null;
@@ -200,7 +211,7 @@ function claimGeneratedMessage(chatId, generationType, cancelled) {
             ensureActiveMessageBranchId(chat);
         } catch (error) {
             console.error('[MemoryTable] 最终消息无法与生成文本帧对齐或建立替换分支，本轮派生处理已停止:', error);
-            toastr.error('MemoryTable 无法确认本轮替换消息身份，本轮表格与绘图派生结果未提交', 'MemoryTable');
+            notify('error', 'MemoryTable 无法确认本轮替换消息身份，本轮表格与绘图派生结果未提交', 'MemoryTable');
             resetTransientGenerationState({ clearPendingBaseTable: true });
             return null;
         }
