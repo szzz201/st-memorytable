@@ -10,7 +10,7 @@ import { hasActiveHostChat } from '../host/hostGenerationContract.js';
 import { isProjectedChatCurrent, isMessageEditPending } from './chatHistoryEvents.js';
 import { streamingProcessor } from '/script.js';
 import { isHostStreamCommitting } from '../host/hostStreamAdapter.js';
-import { loadImageRuntime } from './generationRun.js';
+import { loadImageRuntime, reportRuntimeFailure } from './generationRun.js';
 import { setupMessageMutationObserver } from '../projection/messageMutationObserver.js';
 import { observeHostMessageChildren, observeHostMessageHtml } from '../host/hostMessageHtmlAdapter.js';
 import { getMessageId, getMessageTextElement } from '../host/messageDom.js';
@@ -36,12 +36,16 @@ function handlesRoot(root) {
         && getMessageTextElement(messageId) === root;
 }
 
-function commitRedraw(root, target) {
-    commitHostMessageView(root, target, getMessageId(root), { highlightCode: true });
+function commitRedraw(root, target, hostBody = null) {
+    commitHostMessageView(root, target, getMessageId(root), { highlightCode: true, hostBody });
 }
 
-export function commitHostMessageView(root, target, messageId, { highlightCode }) {
-    observeHostMessageChildren(root, handlesRoot, commitRedraw);
+function reportRedrawFailure(error) {
+    reportRuntimeFailure(error, 'MemoryTable 正文显示更新失败');
+}
+
+export function commitHostMessageView(root, target, messageId, { highlightCode, hostBody = null }) {
+    observeHostMessageChildren(root, handlesRoot, commitRedraw, reportRedrawFailure);
     return commitHostMessageRoot(root, target, {
         messageId,
         messageObj: getContext().chat[messageId],
@@ -52,6 +56,7 @@ export function commitHostMessageView(root, target, messageId, { highlightCode }
         preserveReading: highlightCode,
         projectVoice: projectVoiceFrame,
         onNodeDiscarded: discardHostNode,
+        hostBody,
     });
 }
 
@@ -67,7 +72,7 @@ export function installHostMessageView() {
             if (!getSettings().enabled || !hasActiveHostChat(context)
                 || !isProjectedChatCurrent(context)
                 || isMessageEditPending(projection.messageId)) return false;
-            observeHostMessageChildren(root, handlesRoot, commitRedraw);
+            observeHostMessageChildren(root, handlesRoot, commitRedraw, reportRedrawFailure);
             return postProcessMessageRoot(root, {
                 projectVoice: projectVoiceFrame,
                 ...projection,

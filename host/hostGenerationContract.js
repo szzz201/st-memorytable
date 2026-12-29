@@ -9,6 +9,11 @@ export function matchesHostGenerationType(operation, renderedType) {
     }
 }
 
+/** 重新生成时，最后一条是 AI 回复才会被替换；最后一条是用户消息时，酒馆直接追加新回复。 */
+export function regeneratesExistingReply(operation, context) {
+    return operation === 'regenerate' && context.chat.at(-1)?.is_user !== true;
+}
+
 /** Welcome pages also contain messages; only a selected owner and chat ID
  * identify a real chat. A real chat may still have no messages. */
 export function hasActiveHostChat(context) {

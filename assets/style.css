@@ -869,6 +869,8 @@
         .mt-mode-window { aspect-ratio: 4 / 5; }
         .mt-swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 16px; }
         .mt-toolbar { flex-wrap: wrap; }
+        /* 手机上不能拖动拉高输入框，长提示词直接给足八行。 */
+        .mt-field-area .mt-input { min-height: calc(8lh + 14px); }
         .mt-log-entry { grid-template-columns: auto 1fr; gap: 0 10px; }
         .mt-log-entry span { grid-column: 1 / -1; }
         .mt-error-request-layout { flex: none; grid-template-columns: minmax(0, 1fr); }

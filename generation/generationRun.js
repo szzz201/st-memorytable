@@ -58,8 +58,12 @@ export function reportRuntimeFailure(error, title, settingsSnapshot = getSetting
         settingsSnapshot.novelAiApiKey, settingsSnapshot.generalApiKey,
         settingsSnapshot.generalBaseUrl,
     ];
-    const detail = redactSensitiveText(error.message, secrets).slice(0, 2000);
-    console.error(`[${title}]`, redactSensitiveText(error.stack || error.message, secrets));
+    // 酒馆的显示组件出错后只说自己已停止，最初的原因放在 cause 里。
+    const cause = error.cause?.message && !error.message.includes(error.cause.message) ? error.cause : null;
+    const message = cause ? `${error.message}：${cause.message}` : error.message;
+    const stack = [error, cause].filter(Boolean).map(item => item.stack || item.message).join('\n原因：');
+    const detail = redactSensitiveText(message, secrets).slice(0, 2000);
+    console.error(`[${title}]`, redactSensitiveText(stack, secrets));
     notify('error', detail, title);
 }
 

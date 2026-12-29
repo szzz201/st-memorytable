@@ -2,7 +2,7 @@ import { IMAGE_BLOCK_START } from '../image/model/imageBlockSyntax.js';
 /** Apply compiled source projections to one message rendered by SillyTavern. */
 import { getContext } from '/scripts/extensions.js';
 import { commitMessageDom } from './messageDomCommit.js';
-import { beginChatReadingPosition } from './chatReadingPosition.js';
+import { beginChatReadingPosition, discardReadingPosition } from './chatReadingPosition.js';
 import { compileMessageSource, hasTableDependentTokens } from '../message/compile/messageCompiler.js';
 import { compileStoredMessage, getTableDataRevision, getTableHistoryConflict } from '../table/tableManager.js';
 import { createCompiledMessageProjection, createRenderedProjectionBlocks, mergeCompiledMessageProjection } from '../message/compile/compiledMessageProjection.js';
@@ -16,12 +16,16 @@ import { withMemoryTableOwnedDomMutation } from './domMutationOwnership.js';
 import { hasActiveStreamingMacroLayer, resolveProjectionLayerForMessageSource } from './streamingProjectionLayer.js';
 
 const sourceCompilations = new WeakMap();
+// 每个正文容器当前显示的是哪条回复。滑动候选共用同一个容器。
+const displayedReplies = new WeakMap();
 
 /** Prepare a host-rendered frame off-document, then commit only DOM changes. */
 export function commitHostMessageRoot(root, renderTarget, options = null) {
     // Final Markdown/highlighting can legitimately change earlier structure.
     // Capture once for that transition; ordinary stream frames never measure it.
-    const releaseReading = options?.preserveReading && root.querySelector('.memorytable-nai-wrapper')
+    const changesReply = Boolean(options) && !showsReply(root, options.messageObj);
+    if (changesReply) discardReadingPosition(root);
+    const releaseReading = options?.preserveReading && !changesReply && root.querySelector('.memorytable-nai-wrapper')
         ? beginChatReadingPosition(root, { rewritesText: true }) : null;
     try {
         return withMemoryTableOwnedDomMutation(root, () => {
@@ -30,13 +34,18 @@ export function commitHostMessageRoot(root, renderTarget, options = null) {
             if (options) postProcessMessageRoot(renderTarget, { ...options, liveRoot: root, loadImageRuntime: null });
             // Stable nodes preserve native scroll anchoring. Measuring and
             // restoring the viewport on every text frame would force layout.
-            commitMessageDom(root, renderTarget, { onNodeDiscarded: options?.onNodeDiscarded });
+            commitMessageDom(root, renderTarget, { onNodeDiscarded: options?.onNodeDiscarded, hostBody: options?.hostBody });
             invalidateRenderedMessageIndex(root);
         });
     } finally {
         releaseReading?.();
         options?.imageRuntime?.disposeUncommittedImageWrappers(renderTarget);
     }
+}
+
+function showsReply(root, message) {
+    const shown = displayedReplies.get(root);
+    return !shown || (shown.message === message && shown.swipeId === message.swipe_id);
 }
 
 export function postProcessMessageRoot(root, {
@@ -83,6 +92,7 @@ export function postProcessMessageRoot(root, {
     });
 
     function projectImages(runtime) {
+        displayedReplies.set(liveRoot || root, { message, swipeId: message.swipe_id });
         const blocks = createRenderedProjectionBlocks(source, projection.blocks, projection.tokenPatches);
         const imageChanged = withMemoryTableOwnedDomMutation(root, () => {
             // Beginning the transaction drains queued host rewrites and invalidates

@@ -169,24 +169,19 @@ function saveCurrentPromptPreset(api) {
 
 async function saveCurrentPromptPresetAs(api) {
     const settings = api.getSettings();
-    const presets = getPromptPresets(settings);
-    const currentId = getActivePromptPresetId(settings, presets);
     const preset = createPromptPresetFromSettings(settings);
     if (typeof api.requestPromptPresetName !== 'function') {
         throw new TypeError('NovelAI prompt preset naming UI is not configured.');
     }
 
-    const requestedName = await api.requestPromptPresetName({
-        currentId,
-        defaultValue: currentId === DEFAULT_PROMPT_PRESET_ID ? '' : currentId,
-        presetNames: Object.keys(presets),
-    });
-    const name = normalizePromptPresetName(requestedName);
+    const name = normalizePromptPresetName(await api.requestPromptPresetName());
     if (!name) return;
+    const presets = getPromptPresets(api.getSettings());
+    if (Object.hasOwn(presets, name) && !confirm(`已有同名提示词预设「${name}」。要覆盖它吗？原来的内容不能恢复。`)) return;
 
     api.updateSettings({
         novelAiPromptPresetId: name,
-        novelAiPromptPresets: { ...getPromptPresets(api.getSettings()), [name]: preset },
+        novelAiPromptPresets: { ...presets, [name]: preset },
     });
     api.render?.();
     showToast('success', `已另存为提示词预设：${name}`);

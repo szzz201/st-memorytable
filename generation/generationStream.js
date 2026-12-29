@@ -81,7 +81,7 @@ export function onStreamTokenReceived(cumulativeGeneratedText) {
     } catch (error) {
         console.error(settings.asyncProcessingEnabled
             ? '[MemoryTable] 异步流式处理失败:'
-            : '[MemoryTable] 流式宏替换失败:', error);
+            : '[MemoryTable] 流式正文处理失败:', error);
     }
 }
 

@@ -1,6 +1,8 @@
 /** Preserve the reader's text position (or bottom-follow) across layout commits.
  * One snapshot per chat/frame. Text coordinates ignore image controls and remain
- * valid when the host wraps or splits text nodes during formatting.
+ * valid when the host wraps or splits text nodes during formatting. The host and
+ * other extensions may also replace a whole body before the frame ends; the last
+ * known coordinate then finds the same text in the new nodes.
  */
 let shouldFollowBottom = () => false;
 const states = new WeakMap();
@@ -78,16 +80,17 @@ export function beginChatReadingPosition(root, { rewritesText = false } = {}) {
     // Owned image writes use a live Range, which follows text splits/removals.
     // A host text rewrite explicitly serializes that range to a text coordinate
     // and rebinds it at commit. Nested formatting belongs to the outer rewrite.
-    const outerRewrite = rewritesText && state.rewriteDepth++ === 0;
-    const releaseLayout = outerRewrite ? holdTextRewriteLayout(root) : null;
+    const outerRewrite = rewritesText && state.rewriteDepth === 0;
     const rebindText = outerRewrite ? trackReadingText(state, root) : null;
+    const releaseLayout = outerRewrite ? holdTextRewriteLayout(root) : null;
+    if (rewritesText) state.rewriteDepth++;
     state.depth++;
     return () => {
         releaseLayout?.();
         if (state.disposed) return;
         if (rewritesText) state.rewriteDepth--;
-        rebindText?.();
         state.depth--;
+        rebindText?.();
         if (state.depth || !state.snapshot || state.frame !== null) return;
         state.frame = view.requestAnimationFrame(() => {
             state.frame = null;
@@ -107,12 +110,21 @@ export function trackPendingReadingText(root) {
     return state && !state.rewriteDepth ? trackReadingText(state, root) : null;
 }
 
+// 换成另一条回复后，旧正文里的位置没有对应内容，不再用于恢复滚动。
+export function discardReadingPosition(root) {
+    const state = states.get(root.closest('#chat'));
+    if (state?.snapshot?.root === root) state.snapshot = null;
+}
+
 function trackReadingText(state, root) {
     const snapshot = state.snapshot;
     if (!snapshot?.range || !root.contains(snapshot.range.startContainer)) return null;
-    const offset = measureReadingTextOffset(root, snapshot.range);
+    snapshot.offset = measureReadingTextOffset(snapshot.root, snapshot.range) ?? snapshot.offset;
     return () => {
-        if (state.snapshot === snapshot) snapshot.range = resolveReadingTextRange(root, offset);
+        if (state.snapshot !== snapshot) return;
+        state.snapshot = null;
+        snapshot.range = resolveReadingTextRange(snapshot.root, snapshot.offset);
+        state.snapshot = snapshot;
     };
 }
 
@@ -161,14 +173,14 @@ function capturePosition(chat) {
     const x = rect.left + chat.clientWidth / 2;
     const y = Math.max(0, rect.top + chat.clientTop) + 12;
     const hit = doc.elementFromPoint(x, y);
-    const image = hit?.closest('.memorytable-nai-wrapper');
-    if (image) return { element: image, top: image.getBoundingClientRect().top };
-
     const root = hit?.closest('.mes_text');
     if (!root || !chat.contains(root)) return null;
+    const image = hit.closest('.memorytable-nai-wrapper');
+    if (image) return { root, element: image, top: image.getBoundingClientRect().top };
 
     const range = findReadingTextRange(hit, y);
-    return range ? { range, top: range.getBoundingClientRect().top } : null;
+    if (!range) return null;
+    return { root, range, offset: measureReadingTextOffset(root, range), top: range.getBoundingClientRect().top };
 }
 
 function findReadingTextRange(element, viewportY) {
@@ -201,8 +213,12 @@ function restorePosition(chat, snapshot) {
         if (shouldFollowBottom()) chat.scrollTop = chat.scrollHeight;
         return;
     }
-    const top = snapshot.element ? snapshot.element.getBoundingClientRect().top
-        : snapshot.range.getBoundingClientRect().top;
+    // 所在的消息或图片已被移除，没有可以恢复的位置。
+    if (!(snapshot.element || snapshot.root).isConnected) return;
+    if (snapshot.range && measureReadingTextOffset(snapshot.root, snapshot.range) === null) {
+        snapshot.range = resolveReadingTextRange(snapshot.root, snapshot.offset);
+    }
+    const top = (snapshot.element || snapshot.range).getBoundingClientRect().top;
     const delta = top - snapshot.top;
     // The measured viewport delta already includes native scroll anchoring.
     // Adding scrollHeight differences here would compensate twice in Chrome.
@@ -216,13 +232,15 @@ function createReadingTextWalker(root) {
     });
 }
 
+/** Null when the node that carried the range is no longer part of the message text. */
 function measureReadingTextOffset(root, range) {
     const walker = createReadingTextWalker(root);
     let offset = range.startOffset;
-    for (let node = walker.nextNode(); node !== range.startContainer; node = walker.nextNode()) {
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node === range.startContainer) return offset;
         offset += node.length;
     }
-    return offset;
+    return null;
 }
 
 function resolveReadingTextRange(root, offset) {

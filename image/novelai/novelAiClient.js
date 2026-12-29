@@ -10,6 +10,7 @@ import {
     NOVELAI_OFFICIAL_SUBSCRIPTION_URL,
 } from './novelAiSettings.js';
 import { getExtensionAssetUrl } from '../../host/extensionRuntime.js';
+import { explainRelayFailure, fetchThroughHost } from '../../host/hostRelay.js';
 import { withPaidRequestDeadline } from '../runtime/paidRequestDeadline.js';
 import { createRequestDeadline, awaitWithSignal } from '../../utils/requestDeadline.js';
 import { notify } from '../../utils/notifications.js';
@@ -33,7 +34,7 @@ export class NovelAiRequestError extends Error {
  *
  * 此请求只会在调用方主动触发时执行，不生成图片，也不会消耗额度。
  */
-export async function fetchNovelAiSubscriptionUsage({ apiKey, fetchFn = globalThis.fetch, signal: externalSignal, timeoutMs = 30000 } = {}) {
+export async function fetchNovelAiSubscriptionUsage({ apiKey, fetchFn = fetchThroughHost, signal: externalSignal, timeoutMs = 30000 } = {}) {
     const { signal, cleanup } = createRequestDeadline({ signal: externalSignal, totalMs: timeoutMs });
     try {
         return await awaitWithSignal(readNovelAiSubscriptionUsage({ apiKey, fetchFn, signal }), signal);
@@ -55,7 +56,7 @@ async function readNovelAiSubscriptionUsage({ apiKey, fetchFn, signal }) {
     try {
         response = await fetchFn(NOVELAI_OFFICIAL_SUBSCRIPTION_URL, {
             method: 'GET',
-            headers: getDirectHeaders('application/json', `Bearer ${normalizedApiKey}`),
+            headers: getRequestHeaders(normalizedApiKey),
             cache: 'no-store',
             signal,
         });
@@ -184,11 +185,11 @@ async function generateNovelAiImageWithinDeadline({ apiKey, model, input, parame
     const response = await fetchNovelAiWithSafeRetry(NOVELAI_OFFICIAL_GENERATE_URL, {
         method: 'POST',
         headers: {
-            ...getDirectHeaders('', `Bearer ${apiKey.trim()}`),
+            ...getRequestHeaders(apiKey.trim()),
             'x-correlation-id': requestId,
             'x-initiated-at': new Date().toISOString(),
         },
-        body: createImageGenerationFormData(requestBody),
+        body: JSON.stringify(requestBody),
         signal,
     }, {
         safeRetryCount,
@@ -229,7 +230,7 @@ async function encodeVibeImageWithinDeadline({
     };
     const response = await fetchNovelAiWithSafeRetry(NOVELAI_OFFICIAL_ENCODE_VIBE_URL, {
         method: 'POST',
-        headers: getDirectHeaders('application/json', `Bearer ${apiKey.trim()}`),
+        headers: getRequestHeaders(apiKey.trim()),
         body: JSON.stringify(requestBody),
         signal,
     }, {
@@ -268,19 +269,8 @@ function uint8ArrayToBase64(bytes) {
     return btoa(binary);
 }
 
-function getDirectHeaders(contentType, authorization) {
-    const headers = {
-        Accept: '*/*',
-    };
-    if (contentType) headers['Content-Type'] = contentType;
-    if (authorization) headers.Authorization = authorization;
-    return headers;
-}
-
-function createImageGenerationFormData(requestBody) {
-    const formData = new FormData();
-    formData.append('request', new Blob([JSON.stringify(requestBody)], { type: 'application/json' }));
-    return formData;
+function getRequestHeaders(apiKey) {
+    return { Accept: '*/*', 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` };
 }
 
 function createRequestId() {
@@ -317,7 +307,7 @@ export function normalizeNovelAiSafeRetryCount(value) {
 export async function fetchNovelAiWithSafeRetry(url, options, {
     safeRetryCount = 1,
     requestBody = null,
-    fetchFn = globalThis.fetch,
+    fetchFn = fetchThroughHost,
     sleepFn = sleepWithAbort,
     onRetry = showSafeRetryWarning,
 } = {}) {
@@ -392,6 +382,8 @@ async function createNovelAiResponseError(response, { url = '', requestBody = nu
     const detail = message || response.statusText;
     const common = { status: response.status, statusText: response.statusText, body: text };
     logNovelAiHttpFailure({ url, response, body: text, requestBody });
+    const relayFailure = explainRelayFailure(text);
+    if (relayFailure) return new NovelAiRequestError(relayFailure, { ...common, kind: 'relay' });
 
     switch (response.status) {
         case 400:

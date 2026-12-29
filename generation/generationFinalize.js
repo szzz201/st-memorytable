@@ -281,7 +281,7 @@ function commitAsyncDisplay(claim, chatId, state) {
             compilation, persist: false,
         }) || needsSave;
     } catch (error) {
-        reportRuntimeFailure(error, 'MemoryTable 展示文本提交失败', generationFrame.settingsSnapshot);
+        reportRuntimeFailure(error, 'MemoryTable 正文显示更新失败', generationFrame.settingsSnapshot);
     }
     generationState.clearStreamingMacroRender();
     return { needsSave };
@@ -306,7 +306,7 @@ function commitMacroDisplay(claim, chatId, state) {
         }
         generationState.clearStreamingMacroRender();
     } catch (error) {
-        reportRuntimeFailure(error, 'MemoryTable 输出宏替换失败', generationFrame?.settingsSnapshot || settings);
+        reportRuntimeFailure(error, 'MemoryTable 正文显示更新失败', generationFrame?.settingsSnapshot || settings);
     }
     return { compilation, needsSave };
 }

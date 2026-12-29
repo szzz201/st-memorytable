@@ -3,11 +3,11 @@ import { styleSettingsPopup } from '../settingsUi.js';
 import { renderNovelAiSettingsHtml, handleNovelAiSettingsClick, handleNovelAiSettingsChange, handleNovelAiSettingsBlur } from './novelAiSettingsUi.js';
 import { getSettings, updateSettings } from '../../../settings/settings.js';
 
-async function requestPromptPresetName({ defaultValue = '' } = {}) {
+async function requestPromptPresetName() {
     const popup = new Popup(
         PopupUtils.BuildTextWithHeader('另存为提示词预设', '请输入新预设名称'),
         POPUP_TYPE.INPUT,
-        defaultValue,
+        '',
         {
             okButton: '保存',
             cancelButton: '取消',

@@ -8,7 +8,7 @@ import { getSettings } from '../settings/settings.js';
 import { GenerationTextFrame } from './generationTextFrame.js';
 import { createMessageBranchId } from '../message/model/messageSwipeState.js';
 import { readCurrentChapterContentFromContext } from '../host/currentChapterContent.js';
-import { captureHostChatIdentity, hasActiveHostChat, isHostChatIdentityCurrent } from '../host/hostGenerationContract.js';
+import { captureHostChatIdentity, hasActiveHostChat, isHostChatIdentityCurrent, regeneratesExistingReply } from '../host/hostGenerationContract.js';
 import { createTablePromptValues, resolveTablePromptUserName } from '../prompt/tablePromptTemplateRenderer.js';
 import { beginPromptAssembly, clearGenerationPrompts, injectGenerationPrompts, isAssemblingPrompt } from '../prompt/promptInjector.js';
 import { shouldInjectMemoryTableForGeneration } from './productBehaviorPolicy.js';
@@ -39,7 +39,8 @@ function createGenerationTextFrame(generationType) {
     const pendingBaseTable = generationState.peekBaseTable();
     let messageId = null;
     let existingPrefix = '';
-    let baseTable = pendingBaseTable || getEffectiveGenerationTable(generationType);
+    const replacesReply = generationType === 'swipe' || regeneratesExistingReply(generationType, context);
+    let baseTable = pendingBaseTable || getEffectiveGenerationTable(replacesReply ? generationType : 'normal');
 
     if (generationType === 'continue') {
         messageId = chat.length - 1;
@@ -49,7 +50,7 @@ function createGenerationTextFrame(generationType) {
         }
         existingPrefix = message.mes;
         baseTable = getEffectiveGenerationTable('continue');
-    } else if (generationType === 'swipe' || generationType === 'regenerate') {
+    } else if (replacesReply) {
         messageId = chat.length - 1;
         if (messageId < 0) {
             throw new Error(`${generationType} 开始时不存在目标消息`);
@@ -177,7 +178,8 @@ async function waitForCurrentGenerationDependencies(type, identity, signal) {
         while (!signal.aborted && isHostChatIdentityCurrent(identity, getContext())) {
             const context = getContext();
             const frame = generationState.getGenerationFrame();
-            const dependencies = type === 'regenerate' || type === 'swipe' ? [] : getPendingFinalizerDependencies(frame, context);
+            const replacesReply = type === 'swipe' || regeneratesExistingReply(type, context);
+            const dependencies = replacesReply ? [] : getPendingFinalizerDependencies(frame, context);
             const replay = getPendingTableReplay(context);
             if (replay) dependencies.push(replay);
             if (!dependencies.length) return;

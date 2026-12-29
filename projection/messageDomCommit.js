@@ -2,17 +2,16 @@
 import { morphdom } from '/lib.js';
 import { trackPendingReadingText } from './chatReadingPosition.js';
 
-export function commitMessageDom(root, target, { onNodeDiscarded } = {}) {
+export function commitMessageDom(root, target, { onNodeDiscarded, hostBody = null } = {}) {
     const rebindText = trackPendingReadingText(root);
+    const registered = hostBody && findRegisteredNodes(target, hostBody.registeredNodes);
     const result = morphdom(root, target, {
         childrenOnly: true,
         getNodeKey,
         onNodeDiscarded,
         onBeforeElUpdated(current, next) {
             if (current.matches('.memorytable-voice-ready')
-                && current.dataset.memorytableVoiceKey === next.dataset.memorytableVoiceKey) {
-                next.classList.toggle('memorytable-voice-playing', current.classList.contains('memorytable-voice-playing'));
-            }
+                && current.dataset.memorytableVoiceKey === next.dataset.memorytableVoiceKey) keepVoiceState(current, next);
             // A projected reference names a live image widget. Its renderer
             // owns the subtree and updates it only when its view state changes.
             if (current.matches('.memorytable-nai-wrapper')
@@ -20,8 +19,34 @@ export function commitMessageDom(root, target, { onNodeDiscarded } = {}) {
             return !current.isEqualNode(next);
         },
     });
+    if (hostBody) {
+        mountRegisteredNodes(root, registered, hostBody.registeredNodes, onNodeDiscarded);
+        hostBody.onMounted();
+    }
     rebindText?.();
     return result;
+}
+
+/** 酒馆按节点对象登记了一部分正文，用来显示 HTML 界面，这些对象必须出现在页面上。
+ * 增量更新后两边结构相同，只需逐个换上登记的节点，内容沿用已更新好的。
+ */
+function mountRegisteredNodes(root, registered, selector, onNodeDiscarded) {
+    const live = findRegisteredNodes(root, selector);
+    registered.forEach((node, index) => {
+        const current = live[index];
+        if (current === node) return;
+        node.replaceChildren(...current.childNodes);
+        current.replaceWith(node);
+        onNodeDiscarded?.(current);
+    });
+}
+
+function findRegisteredNodes(root, selector) {
+    return [...root.querySelectorAll(selector)].filter(node => !node.closest('.memorytable-nai-wrapper'));
+}
+
+function keepVoiceState(current, next) {
+    next.classList.toggle('memorytable-voice-playing', current.classList.contains('memorytable-voice-playing'));
 }
 
 function getNodeKey(node) {
