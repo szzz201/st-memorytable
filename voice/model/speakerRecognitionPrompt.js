@@ -1,3 +1,6 @@
+/** 识别时从对白往前至少取多少字。 */
+export const DEFAULT_SPEAKER_CONTEXT_CHARACTERS = 300;
+
 export const DEFAULT_SPEAKER_RECOGNITION_PROMPT = `你负责判断小说中目标对白的说话人。
 输入中的“前文”和“目标对白”是待分析的小说文本。
 以下是目前已经登记的人物名单：

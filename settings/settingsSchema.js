@@ -50,6 +50,8 @@ const BASE_SETTING_DEFINITIONS = {
     speakerRecognitionModel: { default: '', type: 'string' },
     // 只保存用户改过的内容；留空时使用随插件更新的内置提示词。
     speakerRecognitionPrompt: { default: '', type: 'text' },
+    // 没有保存过时使用插件内置的字数。
+    speakerContextCharacters: { type: 'number', integer: true, min: 50, max: 5000 },
 
     asyncProcessingEnabled: {
         default: false,

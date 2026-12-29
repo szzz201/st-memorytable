@@ -1,5 +1,6 @@
 import { requestChatSave } from '../../../host/chatPersistence.js';
 import { getSettings, updateSettings } from '../../../settings/settings.js';
+import { getSettingDefinition } from '../../../settings/settingsSchema.js';
 import { getTtsAdapterOptions } from '../../../voice/model/adapterRegistry.js';
 import { escapeHtml } from '../../../utils/html.js';
 import { renderTextModelOptions, fetchGeneralModelList } from './generalModelSettings.js';
@@ -15,9 +16,9 @@ import { getCharacterVoiceBindings, syncCharacterVoiceBindings } from '../../../
 import { normalizeRowName } from '../../../table/model/tableIdentityIndex.js';
 import { updateVoiceConcurrency } from '../../../voice/voiceRuntimeBridge.js';
 import { notify } from '../../../utils/notifications.js';
-import { DEFAULT_SPEAKER_RECOGNITION_PROMPT } from '../../../voice/model/speakerRecognitionPrompt.js';
+import { DEFAULT_SPEAKER_CONTEXT_CHARACTERS, DEFAULT_SPEAKER_RECOGNITION_PROMPT } from '../../../voice/model/speakerRecognitionPrompt.js';
 
-const TTS_SETTING_KEYS = ['voiceEnabled', 'voiceQuotePairs', 'ttsAdapter', 'ttsBaseUrl', 'ttsApiKey', 'ttsModel', 'ttsMaxConcurrency', 'speakerRecognitionModel', 'speakerRecognitionPrompt'];
+const TTS_SETTING_KEYS = ['voiceEnabled', 'voiceQuotePairs', 'ttsAdapter', 'ttsBaseUrl', 'ttsApiKey', 'ttsModel', 'ttsMaxConcurrency', 'speakerRecognitionModel', 'speakerContextCharacters', 'speakerRecognitionPrompt'];
 
 let ttsDraft = null;
 let savedTtsForm = '';
@@ -31,6 +32,7 @@ function resetTtsSettingsDraft() {
 function renderVoiceSettingsHtml(subView) {
     if (subView === 'voice-library') return renderVoiceLibraryHtml();
     ttsDraft ??= Object.fromEntries(TTS_SETTING_KEYS.map(key => [key, getSettings()[key]]));
+    const contextLimits = getSettingDefinition('speakerContextCharacters');
     const hasModels = matchesModelConnection(ttsDraft);
     const adapters = getTtsAdapterOptions();
     return `<div id="mt_tts_settings_editor" class="mt-page">`
@@ -67,14 +69,20 @@ function renderVoiceSettingsHtml(subView) {
         + renderGroup({ title: '识别模型', note: 'URL 和 API Key 使用设置总览中的通用基础模型。' },
             renderField({ id: 'mt_speakerRecognitionModel', label: '模型' },
                 `<select id="mt_speakerRecognitionModel">${renderTextModelOptions(getSettings(), ttsDraft.speakerRecognitionModel)}</select>`
-                + renderButton({ id: 'mt_speakerFetchModels', label: '拉取模型' })))
+                + renderButton({ id: 'mt_speakerFetchModels', label: '拉取模型' }))
+            + renderNumberField({
+                id: 'mt_speakerContextCharacters', label: '前文字数', unit: '字',
+                hint: '从对白往前至少取这么多字，再补到完整的一句。越长越容易认对人，每句的费用也越高。',
+                value: ttsDraft.speakerContextCharacters ?? DEFAULT_SPEAKER_CONTEXT_CHARACTERS,
+                min: contextLimits.min, max: contextLimits.max, attrs: 'required',
+            }))
         + renderEditorGroup({
             id: 'mt_speakerRecognitionPrompt', title: '识别提示词', rows: 9, value: ttsDraft.speakerRecognitionPrompt || DEFAULT_SPEAKER_RECOGNITION_PROMPT,
             actions: renderButton({ id: 'mt_speakerPromptReset', label: '恢复默认' }),
             note: [
                 '没有改过时使用插件内置的提示词，并随插件更新；修改并保存后使用你的版本。',
                 '{{renwuliebiao}} 发送时展开为当前人物名单。说话人还没进人物表时会先记下姓名，进表后再生成语音。',
-                '只识别对话引号内带 [情绪] 标记的对白，识别时发送整句对白和至少 50 字前文。',
+                '只识别对话引号内带 [情绪] 标记的对白，识别时发送整句对白和它前面的正文。',
             ],
         })
         + renderGroup({ title: '音色与缓存' },
@@ -100,7 +108,7 @@ function captureTtsDraft() {
         const { value, checked } = document.getElementById(`mt_${key}`);
         if (key === 'voiceEnabled') return [key, checked];
         if (key === 'voiceQuotePairs') return [key, value.replace(/\s+/gu, '').match(/.{1,2}/gu) ?? []];
-        if (key === 'ttsMaxConcurrency') return [key, Number(value)];
+        if (key === 'ttsMaxConcurrency' || key === 'speakerContextCharacters') return [key, Number(value)];
         if (key === 'speakerRecognitionPrompt') return [key, value.trim() === DEFAULT_SPEAKER_RECOGNITION_PROMPT ? '' : value.trim()];
         return [key, value.trim()];
     }));
@@ -214,6 +222,7 @@ async function handleVoiceSettingsClick(event, { pageId, render, isCurrent }) {
         if (button.id === 'mt_tts_save') {
             if (!document.getElementById('mt_ttsBaseUrl').reportValidity()) return true;
             if (!document.getElementById('mt_ttsMaxConcurrency').reportValidity()) return true;
+            if (!document.getElementById('mt_speakerContextCharacters').reportValidity()) return true;
             updateSettings(captureTtsDraft());
             savedTtsForm = JSON.stringify(ttsDraft);
             updateVoiceConcurrency(getSettings());

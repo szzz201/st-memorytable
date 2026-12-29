@@ -2,12 +2,11 @@
 import { getGeneralModelConnection, requestTextCompletion } from '../../models/textModelClient.js';
 import { renderTablePromptTemplate } from '../../prompt/tablePromptTemplateRenderer.js';
 import { extractTaggedDialogues } from '../model/dialogueParser.js';
-import { DEFAULT_SPEAKER_RECOGNITION_PROMPT } from '../model/speakerRecognitionPrompt.js';
+import { DEFAULT_SPEAKER_CONTEXT_CHARACTERS, DEFAULT_SPEAKER_RECOGNITION_PROMPT } from '../model/speakerRecognitionPrompt.js';
 
-const MIN_CONTEXT_CHARACTERS = 50;
 const SENTENCE_CLOSERS = new Set(['”', '’', '」', '』', '"']);
 
-function buildSpeakerRecognitionInput({ text, quoteStart, quoteEnd, characterNames }, quotePairs) {
+function buildSpeakerRecognitionInput({ text, quoteStart, quoteEnd, characterNames }, quotePairs, minContextCharacters) {
     if (!Number.isInteger(quoteStart) || !Number.isInteger(quoteEnd)
         || quoteStart < 0 || quoteStart >= quoteEnd || quoteEnd > text.length) {
         throw new RangeError('目标对白范围必须位于当前正文内');
@@ -23,7 +22,7 @@ function buildSpeakerRecognitionInput({ text, quoteStart, quoteEnd, characterNam
     const sentenceClosers = new Set([...SENTENCE_CLOSERS, ...quotePairs.map(pair => pair[1])]);
     let count = 0;
     let cutoff = quoteStart;
-    while (cutoff > 0 && count < MIN_CONTEXT_CHARACTERS) {
+    while (cutoff > 0 && count < minContextCharacters) {
         const previous = cutoff > 1 && text.codePointAt(cutoff - 2) > 0xFFFF ? cutoff - 2 : cutoff - 1;
         if (/\S/u.test(text.slice(previous, cutoff))) count++;
         cutoff = previous;
@@ -45,7 +44,8 @@ function buildSpeakerRecognitionInput({ text, quoteStart, quoteEnd, characterNam
 }
 
 function createSpeakerRecognitionRequest(settings, input) {
-    const payload = buildSpeakerRecognitionInput(input, settings.voiceQuotePairs);
+    const payload = buildSpeakerRecognitionInput(input, settings.voiceQuotePairs,
+        settings.speakerContextCharacters ?? DEFAULT_SPEAKER_CONTEXT_CHARACTERS);
     if (!settings.speakerRecognitionModel.trim()) throw new Error('请选择识别模型');
     return {
         connection: getGeneralModelConnection(settings, settings.speakerRecognitionModel),
