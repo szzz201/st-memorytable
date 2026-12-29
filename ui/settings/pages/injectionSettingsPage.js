@@ -42,6 +42,18 @@ function renderInjectionSettingsHtml(settings) {
         + '</div>';
 }
 
+let savedForm = '';
+
+function readForm() {
+    const updates = { syncPrompt: document.getElementById('mt_syncPrompt').value };
+    for (const prefix of ['syncPrompt', 'tableInjection']) {
+        updates[prefix + 'Enabled'] = document.getElementById(`mt_${prefix}Enabled`).checked;
+        updates[prefix + 'Role'] = document.getElementById(`mt_${prefix}Role`).value;
+        updates[prefix + 'Depth'] = document.getElementById(`mt_${prefix}Depth`).valueAsNumber;
+    }
+    return updates;
+}
+
 export const page = {
     render(container, { syncPromptHeight }) {
         const settings = getSettings();
@@ -49,19 +61,17 @@ export const page = {
         const field = document.getElementById('mt_syncPrompt');
         field.value = settings.syncPrompt;
         if (syncPromptHeight) field.parentElement.style.height = syncPromptHeight;
+        savedForm = JSON.stringify(readForm());
     },
+    hasUnsavedChanges: () => JSON.stringify(readForm()) !== savedForm,
     click(event) {
         if (event.target.closest('button')?.id !== 'mt_save_injection') return false;
-        const updates = {};
         for (const prefix of ['syncPrompt', 'tableInjection']) {
-            const depth = document.getElementById(`mt_${prefix}Depth`);
-            if (!depth.reportValidity()) return true;
-            updates[prefix + 'Enabled'] = document.getElementById(`mt_${prefix}Enabled`).checked;
-            updates[prefix + 'Role'] = document.getElementById(`mt_${prefix}Role`).value;
-            updates[prefix + 'Depth'] = depth.valueAsNumber;
+            if (!document.getElementById(`mt_${prefix}Depth`).reportValidity()) return true;
         }
-        updates.syncPrompt = document.getElementById('mt_syncPrompt').value;
+        const updates = readForm();
         updateSettings(updates);
+        savedForm = JSON.stringify(updates);
         notify('success', '提示词注入设置已保存');
         return true;
     },

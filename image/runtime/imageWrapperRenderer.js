@@ -8,7 +8,8 @@
  */
 
 import { getImageJob, scheduleImageJobPrune } from './imageJobStore.js';
-import { suppressGeneratedImageClick } from './generatedImageClickGuard.js';
+import { setGeneratedImageClickAction, suppressGeneratedImageClick } from './generatedImageClickGuard.js';
+import { showImageViewer } from './imageViewer.js';
 import { acquireImageObjectUrl, releaseImageObjectUrlOwner } from './imageObjectUrlRegistry.js';
 import { withMemoryTableOwnedDomMutation } from '../../projection/domMutationOwnership.js';
 import { withChatReadingPosition } from '../../projection/chatReadingPosition.js';
@@ -17,6 +18,7 @@ import { bindImageGenerationButton } from './imageGenerationButton.js';
 import { formatImageJobError, showToast } from './imageDomUtils.js';
 
 const SPINNER_ANIMATION_MS = 800;
+const LONG_PRESS_MS = 500;
 
 const loadingButtonAnimations = new WeakMap();
 const renderedWrapperStates = new WeakMap();
@@ -308,10 +310,12 @@ function renderImageOutput(output, imageData, { fromCache = false, request, onEd
     image.loading = 'eager';
     image.decoding = 'async';
     image.draggable = false;
+    image.title = '点击放大，长按编辑提示词';
     image.dataset.memorytableGeneratedImage = 'true';
     image.addEventListener('click', suppressGeneratedImageClick, { capture: true });
     image.addEventListener('auxclick', suppressGeneratedImageClick, { capture: true });
     image.addEventListener('dblclick', suppressGeneratedImageClick, { capture: true });
+    setGeneratedImageClickAction(image, () => showImageViewer(imageData, { onEditPrompt: () => openPromptEditor(onEditPrompt) }));
     imageInteractionDisposers.set(output, setupImagePromptLongPress(image, onEditPrompt));
     inner.appendChild(image);
 
@@ -352,11 +356,9 @@ function setupImagePromptLongPress(image, onEditPrompt) {
         gesture = { controller, timer: setTimeout(() => {
             cancel();
             if (!image.isConnected || image.closest('.mes_text') !== root || wrapper.dataset.memorytableImageId !== jobId) return;
-            Promise.resolve().then(onEditPrompt).catch(error => {
-                console.error('[MemoryTable] 图片编辑失败:', error);
-                showToast('error', `图片编辑失败：${error.message}`);
-            });
-        }, 900) };
+            swallowReleaseClick(doc.defaultView);
+            openPromptEditor(onEditPrompt);
+        }, LONG_PRESS_MS) };
     };
     image.addEventListener('pointerdown', start, { signal: lifetime.signal });
     image.addEventListener('contextmenu', event => {
@@ -364,6 +366,25 @@ function setupImagePromptLongPress(image, onEditPrompt) {
         event.stopPropagation();
     }, { signal: lifetime.signal });
     return () => { cancel(); lifetime.abort(); };
+}
+
+/** 长按已经打开编辑框，松手时的单击不再放大图片，也不会误点到编辑框里的按钮。 */
+function swallowReleaseClick(view) {
+    const controller = new AbortController();
+    const options = { capture: true, signal: controller.signal };
+    view.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        controller.abort();
+    }, options);
+    view.addEventListener('pointerdown', () => controller.abort(), options);
+}
+
+function openPromptEditor(onEditPrompt) {
+    Promise.resolve().then(onEditPrompt).catch(error => {
+        console.error('[MemoryTable] 图片编辑失败:', error);
+        showToast('error', `图片编辑失败：${error.message}`);
+    });
 }
 
 function disposeImageInteraction(output) {

@@ -29,7 +29,7 @@ function closeRowPreview() {
 }
 
 function onDocClickCloseRowPreview(e) {
-    if (activeRowPreview && !activeRowPreview.contains(e.target) && !e.target.classList.contains('memorytable-row-preview-trigger')) {
+    if (activeRowPreview && !activeRowPreview.contains(e.target) && !e.target.closest('.memorytable-row-preview-trigger')) {
         closeRowPreview();
     }
 }
@@ -102,11 +102,7 @@ export function showRowMacroPreview(tableId, rowIdx, anchorEl) {
     html += `</div>`;
     panel.innerHTML = html;
 
-    // 定位到行号下方
-    const rect = anchorEl.getBoundingClientRect();
     panel.style.position = 'fixed';
-    panel.style.left = rect.left + 'px';
-    panel.style.top = (rect.bottom + 2) + 'px';
     panel.style.zIndex = '9999';
 
     // 阻止面板上的 mousedown/touchstart 冒泡到 html，防止酒馆的全局监听误判为"点击抽屉外部"而自动收起抽屉
@@ -114,6 +110,10 @@ export function showRowMacroPreview(tableId, rowIdx, anchorEl) {
     panel.addEventListener('touchstart', (e) => e.stopPropagation());
 
     document.body.appendChild(panel);
+    // 放在按钮下方；下方或右侧放不下时往回收，始终完整留在屏幕内。
+    const rect = anchorEl.getBoundingClientRect();
+    panel.style.left = Math.max(8, Math.min(rect.left, innerWidth - panel.offsetWidth - 8)) + 'px';
+    panel.style.top = Math.max(8, Math.min(rect.bottom + 2, innerHeight - panel.offsetHeight - 8)) + 'px';
     activeRowPreview = panel;
 
     document.addEventListener('click', onDocClickCloseRowPreview, true);

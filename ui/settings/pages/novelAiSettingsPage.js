@@ -1,6 +1,7 @@
 import { Popup, PopupUtils, POPUP_TYPE } from '/scripts/popup.js';
 import { styleSettingsPopup } from '../settingsUi.js';
 import { renderNovelAiSettingsHtml, handleNovelAiSettingsClick, handleNovelAiSettingsChange, handleNovelAiSettingsBlur } from './novelAiSettingsUi.js';
+import { renderPromptSettingsSection } from './novelAiPromptPresetsUi.js';
 import { getSettings, updateSettings } from '../../../settings/settings.js';
 
 async function requestPromptPresetName() {
@@ -19,7 +20,9 @@ async function requestPromptPresetName() {
 }
 
 export const page = {
-    render(container) { container.innerHTML = renderNovelAiSettingsHtml(getSettings()); },
+    render(container, { pageId }) {
+        container.innerHTML = (pageId === 'novelai-prompts' ? renderPromptSettingsSection : renderNovelAiSettingsHtml)(getSettings());
+    },
     click(event, { render, isCurrent }) {
         return handleNovelAiSettingsClick(event, {
             getSettings, updateSettings, isCurrent, requestPromptPresetName,

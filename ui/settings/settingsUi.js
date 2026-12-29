@@ -84,9 +84,9 @@ export function renderGroup({ title = '', actions = '', note = '', className = '
 }
 
 /** 整块文本：编辑区本身就是卡片。 */
-export function renderEditorGroup({ id, title, value, rows = 6, note = '' }) {
+export function renderEditorGroup({ id, title, value, rows = 6, note = '', actions = '' }) {
     return `<section class="mt-group">
-        <header class="mt-group-header"><h3><label for="${id}">${title}</label></h3></header>
+        <header class="mt-group-header"><h3><label for="${id}">${title}</label></h3>${actions && `<div class="mt-actions">${actions}</div>`}</header>
         <textarea id="${id}" class="mt-editor" rows="${rows}" spellcheck="false">${escapeHtml(value)}</textarea>
         ${renderNotes(note)}
     </section>`;

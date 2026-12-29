@@ -64,6 +64,7 @@ export async function importAllSettingsFromFile({ afterImport } = {}) {
     try {
         const data = await readJsonFromUserFile();
         if (data === undefined) return;
+        if (!confirm('导入会覆盖当前的全部设置，包括提示词和预设，不能撤销。已填写的 URL 和 API Key 会保留。要继续吗？')) return;
 
         replaceSettings(data);
         await afterImport?.();

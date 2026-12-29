@@ -9,9 +9,9 @@ import { notify } from '../../../utils/notifications.js';
 
 const settingBindings = createSettingBindings([
     { key: 'asyncProcessingModel', id: 'mt_asyncProcessingModel', event: 'change', read: 'value' },
-    { key: 'asyncProcessingHanThreshold', id: 'mt_asyncProcessingHanThreshold', event: 'blur', read: 'integer' },
-    { key: 'asyncProcessingRetryCount', id: 'mt_asyncProcessingRetryCount', event: 'blur', read: 'integer' },
-    { key: 'asyncProcessingTimeoutMs', id: 'mt_asyncProcessingTimeoutMs', event: 'blur', read: 'integer' },
+    { key: 'asyncProcessingHanThreshold', id: 'mt_asyncProcessingHanThreshold', event: 'blur', read: 'number' },
+    { key: 'asyncProcessingRetryCount', id: 'mt_asyncProcessingRetryCount', event: 'blur', read: 'number' },
+    { key: 'asyncProcessingTimeoutMs', id: 'mt_asyncProcessingTimeoutMs', event: 'blur', read: 'number', scale: 1000 },
     { key: 'asyncProcessingSystemPrompt', id: 'mt_asyncProcessingSystemPrompt', event: 'blur', read: 'value' },
 ]);
 
@@ -44,6 +44,7 @@ function renderRequestTemplate(configured) {
 function renderAsyncProcessingSettingsHtml(settings) {
     const threshold = getSettingDefinition('asyncProcessingHanThreshold');
     const retry = getSettingDefinition('asyncProcessingRetryCount');
+    const timeout = getSettingDefinition('asyncProcessingTimeoutMs');
     return renderGroup({ note: [
         'URL 和 API Key 使用设置总览中的通用基础模型。',
         '<span id="mt_async_config_error" role="alert" hidden></span>',
@@ -64,8 +65,8 @@ function renderAsyncProcessingSettingsHtml(settings) {
             value: settings.asyncProcessingRetryCount, min: retry.min, max: retry.max,
         })
         + renderNumberField({
-            id: 'mt_asyncProcessingTimeoutMs', label: '请求超时', unit: '毫秒',
-            value: settings.asyncProcessingTimeoutMs ?? 60000, min: 1000, step: 1000,
+            id: 'mt_asyncProcessingTimeoutMs', label: '请求超时', unit: '秒',
+            value: settings.asyncProcessingTimeoutMs / 1000, min: timeout.min / 1000, max: timeout.max / 1000,
         }))
         + renderRequestTemplate(settings.asyncRequestTemplate !== undefined)
         + renderEditorGroup({
@@ -74,11 +75,14 @@ function renderAsyncProcessingSettingsHtml(settings) {
         });
 }
 
+let openedTemplate = '';
+
 function showTemplateEditor(editing) {
     document.getElementById('mt_async_template_actions').hidden = editing;
     document.getElementById('mt_async_template_editor').hidden = !editing;
     const field = document.getElementById('mt_asyncRequestTemplate');
     field.value = editing ? JSON.stringify(getSettings().asyncRequestTemplate, null, 2) ?? '' : '';
+    openedTemplate = field.value;
     if (editing) field.focus();
     else document.getElementById('mt_async_template_edit').focus();
 }
@@ -106,6 +110,10 @@ async function saveTemplate(fromFile, ctx) {
 
 export const page = {
     render(container) { container.innerHTML = renderAsyncProcessingSettingsHtml(getSettings()); },
+    hasUnsavedChanges() {
+        const field = document.getElementById('mt_asyncRequestTemplate');
+        return !document.getElementById('mt_async_template_editor').hidden && field.value !== openedTemplate;
+    },
     async click(event, ctx) {
         const button = event.target.closest('button');
         if (!button) return false;
@@ -159,7 +167,7 @@ export const page = {
     blur({ target }) {
         const binding = settingBindings.find(target.id, 'blur');
         if (!binding) return false;
-        updateSettings({ [binding.key]: settingBindings.read(target, binding) });
+        settingBindings.save(target, binding, { getSettings, updateSettings });
         if (target.id === 'mt_asyncProcessingSystemPrompt') document.getElementById('mt_async_config_error').hidden = true;
         return true;
     },

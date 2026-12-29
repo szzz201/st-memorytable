@@ -1,7 +1,7 @@
 import { createSettingBindings } from '../settingBindings.js';
-import { renderButton, renderField, renderGroup, renderInput, renderNumberField, renderPair, renderSelectField, renderToggle } from '../settingsUi.js';
+import { renderButton, renderField, renderGroup, renderInput, renderNumberField, renderPair, renderSelectField, renderSettingsLink, renderToggle } from '../settingsUi.js';
 import { getNovelAiModelDefinition, isNovelAiV5Model, modelSupportsSmea, modelSupportsDynamicThresholding, modelSupportsTransparency, getNovelAiFixedNoiseSchedule, getNovelAiSamplerOptions, NOVELAI_SAMPLERS, NOVELAI_MODELS, NOVELAI_NOISE_SCHEDULES, NOVELAI_SIZE_PRESETS, NOVELAI_DEFAULT_POSITIONS } from '../../../image/novelai/novelAiSettings.js';
-import { renderPromptSettingsSection, handlePromptPresetChange, handlePromptPresetClick } from './novelAiPromptPresetsUi.js';
+import { handlePromptPresetChange, handlePromptPresetClick } from './novelAiPromptPresetsUi.js';
 import { renderNovelAiReferenceSettingsHtml, handleNovelAiReferenceSettingsChange, handleNovelAiReferenceSettingsClick } from './novelAiReferenceSettingsUi.js';
 import { fetchNovelAiSubscriptionUsage, formatNovelAiSubscriptionUsage } from '../../../image/novelai/novelAiClient.js';
 import { clearNovelAiCache } from '../../../image/runtime/imageCache.js';
@@ -11,8 +11,8 @@ import { notify } from '../../../utils/notifications.js';
 const settingBindings = createSettingBindings([
     { key: 'novelAiEnabled', id: 'mt_nai_enabled', event: 'change', read: 'checked' },
     { key: 'novelAiApiKey', id: 'mt_nai_api_key', event: 'blur', read: 'value' },
-    { key: 'novelAiRequestTimeoutMs', id: 'mt_nai_request_timeout', event: 'blur', read: 'integer' },
-    { key: 'novelAiSafeRetryCount', id: 'mt_nai_safe_retry_count', event: 'blur', read: 'integer' },
+    { key: 'novelAiRequestTimeoutMs', id: 'mt_nai_request_timeout', event: 'blur', read: 'number', scale: 1000 },
+    { key: 'novelAiSafeRetryCount', id: 'mt_nai_safe_retry_count', event: 'blur', read: 'number' },
     { key: 'novelAiModel', id: 'mt_nai_model', event: 'change', read: 'value', rerender: true },
     { key: 'novelAiSampler', id: 'mt_nai_sampler', event: 'change', read: 'value', rerender: true },
     { key: 'novelAiNoiseSchedule', id: 'mt_nai_schedule', event: 'change', read: 'value' },
@@ -65,7 +65,7 @@ export function renderNovelAiSettingsHtml(settings) {
             renderInput({ id: 'mt_nai_api_key', type: 'password', value: settings.novelAiApiKey || '' })
             + renderButton({ id: 'mt_nai_check_subscription', label: '查询额度' }))
         + renderNumberSetting('mt_nai_safe_retry_count', '自动重试', settings, { hint: '0 = 关闭', unit: '次' })
-        + renderNumberSetting('mt_nai_request_timeout', '请求总超时', settings, { step: 1000, unit: '毫秒' })
+        + renderNumberSetting('mt_nai_request_timeout', '请求总超时', settings, { unit: '秒' })
         + renderField({ label: '缓存图片', kind: 'actions' },
             renderButton({ id: 'mt_nai_open_cache', label: '查看', attrs: 'data-mt-settings-page="novelai-cache"' })
             + renderButton({ id: 'mt_nai_clear_cache', label: '清空', kind: 'danger' })));
@@ -92,31 +92,35 @@ export function renderNovelAiSettingsHtml(settings) {
             renderNumberSetting('mt_nai_cfg_rescale', 'Guidance Rescale', settings, { step: 0.01 }),
         ));
 
+    const toggles = [
+        { id: 'mt_nai_quality', label: '质量开关', checked: settings.novelAiQualityToggle !== false },
+        { id: 'mt_nai_variety', label: '多样性', checked: settings.novelAiVarietyBoost !== false },
+        { id: 'mt_nai_smea', label: 'SMEA', checked: settings.novelAiSmea !== false, supported: supportsSmea },
+        { id: 'mt_nai_smea_dyn', label: 'SMEA DYN', checked: supportsSmeaDyn && settings.novelAiSmeaDyn, disabled: !supportsSmeaDyn, supported: supportsSmea },
+        { id: 'mt_nai_transparent_background', label: '透明背景（V5）', checked: settings.novelAiTransparentBackground === true, supported: supportsTransparency },
+        { id: 'mt_nai_straight_alpha', label: 'Straight Alpha', checked: settings.novelAiStraightAlpha === true, supported: supportsTransparency },
+        { id: 'mt_nai_decrisper', label: 'Dynamic Thresholding', checked: settings.novelAiDynamicThresholding !== false, supported: supportsDynamicThresholding },
+        { id: 'mt_nai_use_coords', label: '启用角色坐标', checked: settings.novelAiUseCoords !== false },
+    ];
+    const visible = toggles.filter(({ supported = true }) => supported).map(renderToggle);
+    const unsupported = toggles.filter(({ supported = true }) => !supported).map(({ label }) => label);
     const options = renderGroup({
         title: '画面辅助参数',
-        note: definition.supportsCoords
-            ? `当前模型支持最多 ${definition.maxCharacters} 个人物的独立提示词与负面词。指定坐标时，未填写位置的人物使用默认位置。`
-            : '当前模型将人物提示词和人物 UC 分别合入全局正向与负面提示词，不支持人物坐标。',
+        note: [
+            definition.supportsCoords
+                ? `当前模型支持最多 ${definition.maxCharacters} 个人物的独立提示词与负面词。指定坐标时，未填写位置的人物使用默认位置。`
+                : '当前模型将人物提示词和人物 UC 分别合入全局正向与负面提示词，不支持人物坐标。',
+            unsupported.length && `当前模型或采样方法不支持，已隐藏：${unsupported.join('、')}。`,
+        ],
     },
-    renderPair(
-        renderToggle({ id: 'mt_nai_quality', label: '质量开关', checked: settings.novelAiQualityToggle !== false }),
-        renderToggle({ id: 'mt_nai_variety', label: '多样性', checked: settings.novelAiVarietyBoost !== false }),
-    )
-        + renderPair(
-            renderToggle({ id: 'mt_nai_smea', label: 'SMEA', checked: supportsSmea && settings.novelAiSmea !== false, disabled: !supportsSmea }),
-            renderToggle({ id: 'mt_nai_smea_dyn', label: 'SMEA DYN', checked: supportsSmeaDyn && settings.novelAiSmeaDyn, disabled: !supportsSmeaDyn }),
-        )
-        + renderPair(
-            renderToggle({ id: 'mt_nai_transparent_background', label: '透明背景（V5）', checked: supportsTransparency && settings.novelAiTransparentBackground === true, disabled: !supportsTransparency }),
-            renderToggle({ id: 'mt_nai_straight_alpha', label: 'Straight Alpha', checked: supportsTransparency && settings.novelAiStraightAlpha === true, disabled: !supportsTransparency }),
-        )
-        + renderPair(
-            renderToggle({ id: 'mt_nai_decrisper', label: 'Dynamic Thresholding', checked: supportsDynamicThresholding && settings.novelAiDynamicThresholding !== false, disabled: !supportsDynamicThresholding }),
-            renderToggle({ id: 'mt_nai_use_coords', label: '启用角色坐标', checked: settings.novelAiUseCoords !== false }),
-        )
+    Array.from({ length: Math.ceil(visible.length / 2) }, (_, index) => renderPair(...visible.slice(index * 2, index * 2 + 2))).join('')
         + renderSelectField({ id: 'mt_nai_default_position', label: '默认位置', value: settings.novelAiDefaultPosition || 'none', options: NOVELAI_DEFAULT_POSITIONS }));
 
-    return service + renderPromptSettingsSection(settings) + parameters + options + renderNovelAiReferenceSettingsHtml(settings);
+    const prompts = renderGroup({}, renderSettingsLink({
+        page: 'novelai-prompts', icon: 'prompt', label: '固定提示词', detail: settings.novelAiPromptPresetId,
+    }));
+
+    return service + prompts + parameters + options + renderNovelAiReferenceSettingsHtml(settings);
 }
 
 export function handleNovelAiSettingsChange(e, api) {
@@ -147,7 +151,7 @@ export function handleNovelAiSettingsBlur(e, api) {
     const el = e.target;
     const binding = getNovelAiSettingBinding(el, 'blur');
     if (binding) {
-        api.updateSettings({ [binding.key]: settingBindings.read(el, binding) });
+        settingBindings.save(el, binding, api);
         return true;
     }
     return false;
@@ -210,11 +214,12 @@ export async function handleNovelAiSettingsClick(e, api) {
 }
 
 function renderNumberSetting(id, label, settings, { step = 1, max, hint, unit } = {}) {
-    const { key } = settingBindings.find(id, 'blur');
+    const { key, scale = 1 } = settingBindings.find(id, 'blur');
     const definition = getSettingDefinition(key);
+    const upper = max ?? definition.max;
     return renderNumberField({
-        id, label, hint, unit, step, value: settings[key],
-        min: definition.min, max: max ?? definition.max, attrs: 'required',
+        id, label, hint, unit, step, value: settings[key] / scale,
+        min: definition.min / scale, max: upper === undefined ? undefined : upper / scale, attrs: 'required',
     });
 }
 

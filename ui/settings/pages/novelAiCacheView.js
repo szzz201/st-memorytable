@@ -2,7 +2,7 @@
  * NovelAI 已保存图片缓存视图模块。
  *
  * 缓存页的渲染、打开、删除、复制提示词全部收敛在这里，让主设置面板
- * 不需要了解缓存记录结构或浏览器剪贴板 / 预览窗口细节。
+ * 不需要了解缓存记录结构或浏览器剪贴板细节。
  *
  * @module imageGen/novelAiCacheView
  */
@@ -10,7 +10,7 @@
 import { renderButton, renderEmpty, renderIconButton } from '../settingsUi.js';
 import { clearNovelAiCache, deleteCachedImage, getCachedImage, getNovelAiCachePage } from '../../../image/runtime/imageCache.js';
 import { copyTextToClipboard } from '../../../utils/clipboard.js';
-import { acquireImageObjectUrl, releaseImageObjectUrlOwner } from '../../../image/runtime/imageObjectUrlRegistry.js';
+import { showImageViewer } from '../../../image/runtime/imageViewer.js';
 import { notify } from '../../../utils/notifications.js';
 
 const CACHE_VIEW_PAGE_SIZE = 24;
@@ -131,83 +131,9 @@ function renderCacheStats(stats) {
 }
 
 async function openCachedImage(cacheId) {
-    // 必须在点击事件的同步调用栈里先创建窗口；等 IndexedDB 读取完成后再
-    // window.open 会失去用户手势，容易被浏览器当作弹窗拦截。
-    const preview = openImagePreview();
-    if (!preview) {
-        showToast('warning', '浏览器拦截了图片预览窗口，请允许此页面打开弹窗');
-        return false;
-    }
-
-    try {
-        const record = await getCachedImage(cacheId);
-        if (!record?.imageData) {
-            preview.close();
-            showToast('warning', '这张已保存图片不存在');
-            return false;
-        }
-        preview.show(record.imageData);
-        return true;
-    } catch (error) {
-        preview.close();
-        console.error('[MemoryTable][NovelAI] 读取已保存图片失败:', error);
-        showToast('error', '读取已保存图片失败');
-        return false;
-    }
-}
-
-function openImagePreview() {
-    const win = window.open('', '_blank');
-    if (!win) return null;
-    const objectUrlOwner = {};
-    let released = false;
-
-    const release = () => {
-        if (released) return;
-        released = true;
-        releaseImageObjectUrlOwner(objectUrlOwner);
-    };
-
-    try {
-        win.document.title = 'MemoryTable Image';
-        win.document.body.style.margin = '0';
-        win.document.body.style.minHeight = '100vh';
-        win.document.body.style.display = 'grid';
-        win.document.body.style.placeItems = 'center';
-        win.document.body.textContent = '正在读取已保存图片…';
-        win.addEventListener?.('beforeunload', release, { once: true });
-    } catch (error) {
-        release();
-        win.close?.();
-        console.error('[MemoryTable][NovelAI] 初始化图片预览窗口失败:', error);
-        return null;
-    }
-
-    return Object.freeze({
-        show(imageData) {
-            if (released || win.closed) return false;
-            try {
-                const image = win.document.createElement('img');
-                image.src = acquireImageObjectUrl(imageData, objectUrlOwner);
-                image.alt = 'MemoryTable Image';
-                image.style.maxWidth = '100%';
-                image.style.height = 'auto';
-                image.style.display = 'block';
-                image.style.margin = 'auto';
-                win.document.body.style.display = 'block';
-                win.document.body.replaceChildren(image);
-                return true;
-            } catch (error) {
-                release();
-                win.close?.();
-                throw error;
-            }
-        },
-        close() {
-            release();
-            win.close?.();
-        },
-    });
+    const record = await getCachedImage(cacheId);
+    if (!record) throw new Error('这张已保存图片不存在');
+    showImageViewer(record.imageData);
 }
 
 function compactText(text, maxLength) {

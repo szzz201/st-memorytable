@@ -15,10 +15,12 @@ import { getCharacterVoiceBindings, syncCharacterVoiceBindings } from '../../../
 import { normalizeRowName } from '../../../table/model/tableIdentityIndex.js';
 import { updateVoiceConcurrency } from '../../../voice/voiceRuntimeBridge.js';
 import { notify } from '../../../utils/notifications.js';
+import { DEFAULT_SPEAKER_RECOGNITION_PROMPT } from '../../../voice/model/speakerRecognitionPrompt.js';
 
 const TTS_SETTING_KEYS = ['voiceEnabled', 'voiceQuotePairs', 'ttsAdapter', 'ttsBaseUrl', 'ttsApiKey', 'ttsModel', 'ttsMaxConcurrency', 'speakerRecognitionModel', 'speakerRecognitionPrompt'];
 
 let ttsDraft = null;
+let savedTtsForm = '';
 
 let modelList = null;
 
@@ -67,9 +69,11 @@ function renderVoiceSettingsHtml(subView) {
                 `<select id="mt_speakerRecognitionModel">${renderTextModelOptions(getSettings(), ttsDraft.speakerRecognitionModel)}</select>`
                 + renderButton({ id: 'mt_speakerFetchModels', label: '拉取模型' })))
         + renderEditorGroup({
-            id: 'mt_speakerRecognitionPrompt', title: '识别提示词', rows: 9, value: ttsDraft.speakerRecognitionPrompt,
+            id: 'mt_speakerRecognitionPrompt', title: '识别提示词', rows: 9, value: ttsDraft.speakerRecognitionPrompt || DEFAULT_SPEAKER_RECOGNITION_PROMPT,
+            actions: renderButton({ id: 'mt_speakerPromptReset', label: '恢复默认' }),
             note: [
-                '{{renwuliebiao}} 发送时展开为当前人物名单，识别结果只能是名单中的完整姓名。',
+                '没有改过时使用插件内置的提示词，并随插件更新；修改并保存后使用你的版本。',
+                '{{renwuliebiao}} 发送时展开为当前人物名单。说话人还没进人物表时会先记下姓名，进表后再生成语音。',
                 '只识别对话引号内带 [情绪] 标记的对白，识别时发送整句对白和至少 50 字前文。',
             ],
         })
@@ -97,7 +101,8 @@ function captureTtsDraft() {
         if (key === 'voiceEnabled') return [key, checked];
         if (key === 'voiceQuotePairs') return [key, value.replace(/\s+/gu, '').match(/.{1,2}/gu) ?? []];
         if (key === 'ttsMaxConcurrency') return [key, Number(value)];
-        return [key, key === 'speakerRecognitionPrompt' ? value : value.trim()];
+        if (key === 'speakerRecognitionPrompt') return [key, value.trim() === DEFAULT_SPEAKER_RECOGNITION_PROMPT ? '' : value.trim()];
+        return [key, value.trim()];
     }));
     return ttsDraft;
 }
@@ -210,8 +215,15 @@ async function handleVoiceSettingsClick(event, { pageId, render, isCurrent }) {
             if (!document.getElementById('mt_ttsBaseUrl').reportValidity()) return true;
             if (!document.getElementById('mt_ttsMaxConcurrency').reportValidity()) return true;
             updateSettings(captureTtsDraft());
+            savedTtsForm = JSON.stringify(ttsDraft);
             updateVoiceConcurrency(getSettings());
             notify('success', '语音与识别设置已保存');
+            return true;
+        }
+        if (button.id === 'mt_speakerPromptReset') {
+            document.getElementById('mt_speakerRecognitionPrompt').value = DEFAULT_SPEAKER_RECOGNITION_PROMPT;
+            captureTtsDraft();
+            notify('info', '已填入默认提示词，保存设置后生效');
             return true;
         }
         if (button.id === 'mt_tts_fetch_models') {
@@ -240,11 +252,7 @@ async function handleVoiceSettingsClick(event, { pageId, render, isCurrent }) {
         return true;
     }
     if (button.id !== 'mt_voice_save') return false;
-    const categories = Array.from(root.children, card => ({
-        name: card.querySelector('[data-voice-category-name]').value,
-        voiceIds: card.querySelector('[data-voice-ids]').value.split(/\r?\n/).map(id => id.trim()).filter(Boolean),
-    }));
-    updateSettings({ voiceCategories: normalizeVoiceCategories(categories) });
+    updateSettings({ voiceCategories: normalizeVoiceCategories(readVoiceLibrary()) });
     const table = getPrimaryTable();
     if (table && syncCharacterVoiceBindings(table)) requestChatSave();
     await render();
@@ -252,8 +260,28 @@ async function handleVoiceSettingsClick(event, { pageId, render, isCurrent }) {
     return true;
 }
 
+function readVoiceLibrary() {
+    return Array.from(document.getElementById('mt_voice_categories').children, card => ({
+        name: card.querySelector('[data-voice-category-name]').value,
+        voiceIds: card.querySelector('[data-voice-ids]').value.split(/\r?\n/).map(id => id.trim()).filter(Boolean),
+    }));
+}
+
+/** 语音设置的草稿在本分区内一直保留，离开分区才会丢；音色库的修改离开页面就会丢。 */
+function hasUnsavedChanges({ pageId, leavesSection }) {
+    if (pageId === 'voice-settings') captureTtsDraft();
+    const saved = getSettings().voiceCategories.map(({ name, voiceIds }) => ({ name, voiceIds }));
+    return (pageId === 'voice-library' && JSON.stringify(readVoiceLibrary()) !== JSON.stringify(saved))
+        || (leavesSection && ttsDraft !== null && JSON.stringify(ttsDraft) !== savedTtsForm);
+}
+
 export const page = {
-    render(container, ctx) { container.innerHTML = renderVoiceSettingsHtml(ctx.pageId); },
+    render(container, ctx) {
+        const startsDraft = ctx.pageId === 'voice-settings' && ttsDraft === null;
+        container.innerHTML = renderVoiceSettingsHtml(ctx.pageId);
+        if (startsDraft) savedTtsForm = JSON.stringify(captureTtsDraft());
+    },
+    hasUnsavedChanges,
     click: handleVoiceSettingsClick,
     change(event, ctx) { return ctx.pageId === 'voice-settings' ? handleTtsSettingsChange(event) : false; },
     blur(event, ctx) { return ctx.pageId === 'voice-settings' ? handleTtsSettingsBlur(event) : false; },

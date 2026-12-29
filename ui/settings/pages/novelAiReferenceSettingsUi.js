@@ -401,6 +401,7 @@ async function reencodeVibeReference(id, api, button) {
 }
 
 async function deleteCharacterReference(id, api) {
+    if (!confirm('确定删除这张角色参考图吗？删除后不能恢复。')) return;
     const refs = [...api.getSettings().novelAiCharacterReferences];
     const [removed] = refs.splice(findReferenceIndex(refs, id), 1);
     api.updateSettings({ novelAiCharacterReferences: refs });
@@ -409,6 +410,7 @@ async function deleteCharacterReference(id, api) {
 }
 
 async function deleteVibeReference(id, api) {
+    if (!confirm('确定删除这张氛围参考图吗？删除后不能恢复。')) return;
     const refs = [...api.getSettings().novelAiVibeReferences];
     const [removed] = refs.splice(findReferenceIndex(refs, id), 1);
     api.updateSettings({ novelAiVibeReferences: refs });

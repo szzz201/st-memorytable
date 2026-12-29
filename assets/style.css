@@ -1197,6 +1197,181 @@
     opacity: 1;
 }
 
+.memorytable-person-back,
+.memorytable-person-open,
+.memorytable-phone-label { display: none; }
+
+/* 电脑：左右滚动时姓名列固定，看得出每一行是谁。 */
+@media (min-width: 701px) {
+    .memorytable-data-table :is(th, td)[data-col-key="name"] {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background: rgb(from var(--SmartThemeBlurTintColor) r g b / 1);
+        box-shadow: inset -1px 0 #4e4848, inset 1px 0 #4e4848;
+    }
+}
+
+/* 手机：先列出人物，点开后竖着显示这一个人的资料。 */
+@media (max-width: 700px) {
+    #memorytable_data_view .memorytable-data-hint,
+    #memorytable_data_view thead,
+    #memorytable_data_view td,
+    #memorytable_data_view[data-person-open] .memorytable-header,
+    #memorytable_data_view[data-person-open] tr:not([data-person-open]) { display: none; }
+
+    .memorytable-titlebar { flex: 1; }
+    .memorytable-add-row-form { flex: 1; }
+    .memorytable-add-row-form input { flex: 1; width: auto; }
+
+    .memorytable-data-table,
+    .memorytable-data-table tbody { display: block; width: 100%; white-space: normal; }
+
+    .memorytable-data-table tr {
+        display: flex;
+        flex-direction: column;
+        border-bottom: 1px solid var(--SmartThemeBorderColor, #555);
+    }
+
+    #memorytable_data_view td.row-index { display: block; width: auto; padding: 0; border: 0; }
+    .memorytable-row-preview-trigger { display: none; }
+
+    .memorytable-person-open {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        width: 100%;
+        min-height: 56px;
+        justify-content: center;
+        margin: 0;
+        padding: 10px 28px 10px 6px;
+        border: 0;
+        background: none;
+        color: var(--SmartThemeBodyColor, #ddd);
+        font: inherit;
+        line-height: 1.4;
+        text-align: left;
+        white-space: normal;
+        cursor: pointer;
+    }
+
+    .memorytable-person-open:active { background: rgb(128 128 128 / 0.18); }
+    .memorytable-person-open strong { font-size: 1.05rem; overflow-wrap: anywhere; }
+
+    .memorytable-person-open small {
+        display: -webkit-box;
+        overflow: hidden;
+        color: var(--SmartThemeEmColor, #aaa);
+        font-size: 0.88rem;
+        overflow-wrap: anywhere;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .memorytable-person-open small:empty { display: none; }
+
+    .memorytable-person-open::after {
+        content: '';
+        position: absolute;
+        top: calc(50% - 4px);
+        right: 12px;
+        width: 8px;
+        height: 8px;
+        border: solid var(--SmartThemeEmColor, #aaa);
+        border-width: 2px 2px 0 0;
+        rotate: 45deg;
+    }
+
+    [data-person-open] .memorytable-person-back {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        width: 100%;
+        gap: 8px;
+        min-height: 44px;
+        margin: 0;
+        padding: 0 12px 0 4px;
+        border: 0;
+        background: rgb(from var(--SmartThemeBlurTintColor) r g b / 1);
+        color: var(--SmartThemeBodyColor, #ddd);
+        font: inherit;
+        cursor: pointer;
+    }
+
+    .memorytable-data-table tr[data-person-open] { border: 0; }
+    .memorytable-data-table tr[data-person-open] .memorytable-person-open { display: none; }
+
+    #memorytable_data_view tr[data-person-open] td[contenteditable] {
+        position: relative;
+        display: block;
+        min-height: 44px;
+        margin: 0;
+        padding: 12px 6px 12px 7.5em;
+        border: 0;
+        border-bottom: 1px solid var(--SmartThemeBorderColor, #555);
+        color: var(--SmartThemeBodyColor, #ddd);
+        line-height: 20px;
+        outline-offset: -2px;
+        text-align: left;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    #memorytable_data_view tr[data-person-open] td[data-section] { margin-top: 38px; border-top: 1px solid var(--SmartThemeBorderColor, #555); }
+    #memorytable_data_view tr[data-person-open] td[data-col-key="name"] { margin-top: 28px; }
+
+    /* 标签脱离文字排版，光标只出现在内容位置。 */
+    .memorytable-data-table tr[data-person-open] td[contenteditable]::before {
+        content: attr(data-label);
+        position: absolute;
+        top: 12px;
+        left: 6px;
+        width: 6.6em;
+        color: var(--SmartThemeEmColor, #aaa);
+        pointer-events: none;
+    }
+
+    .memorytable-data-table tr[data-person-open] td[data-section]::after {
+        content: attr(data-section);
+        position: absolute;
+        top: -25px;
+        left: 6px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        pointer-events: none;
+    }
+
+    .memorytable-data-table tr[data-person-open] td.row-index { order: 1; margin-top: 18px; }
+
+    #memorytable_data_view tr[data-person-open] td.memorytable-row-action-cell {
+        order: 2;
+        display: block;
+        width: auto;
+        padding: 10px 0 !important;
+        border: 0 !important;
+    }
+
+    tr[data-person-open] :is(.memorytable-row-preview-trigger, .memorytable-delete-row) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 44px;
+        margin: 0;
+        border: 1px solid var(--SmartThemeBorderColor, #555);
+        border-radius: 8px;
+        text-decoration: none;
+        opacity: 1;
+    }
+
+    tr[data-person-open] .memorytable-row-preview-trigger > span:first-child,
+    tr[data-person-open] .memorytable-delete-row > i { display: none; }
+    tr[data-person-open] .memorytable-phone-label { display: inline; }
+}
+
 /* ===================== 数据视图 ===================== */
 #memorytable_data_view .no-data-message {
     text-align: center;
@@ -1206,7 +1381,22 @@
 }
 
 /* ===================== 行宏预览 ===================== */
+.memorytable-data-hint {
+    margin: 0 0 8px;
+    color: var(--SmartThemeEmColor, #aaa);
+    font-size: 0.88rem;
+}
+
 .memorytable-row-preview-trigger {
+    width: 100%;
+    margin: 0;
+    padding: 4px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
     cursor: pointer !important;
     transition: color 0.15s;
 }
@@ -1222,7 +1412,7 @@
     border-radius: 8px;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
     min-width: 240px;
-    max-width: 420px;
+    max-width: min(420px, calc(100vw - 16px));
     max-height: 320px;
     overflow-y: auto;
     transform-origin: top left;
@@ -1526,7 +1716,12 @@
     height: auto !important;
     border: none !important;
     border-radius: 4px !important;
-    cursor: default;
+    cursor: zoom-in;
+    /* 长按留给编辑提示词，不弹出 iPhone 自带的图片菜单，也不触发选中和拖动。 */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
     box-shadow: none !important;
     outline: none !important;
     vertical-align: middle;
@@ -1537,6 +1732,69 @@
         transition: none;
     }
 }
+
+.memorytable-image-viewer {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgb(0 0 0 / 0.94);
+    color: #fff;
+    overscroll-behavior: contain;
+}
+
+.memorytable-image-viewer[open] { display: flex; flex-direction: column; }
+.memorytable-image-viewer::backdrop { background: none; }
+
+.memorytable-image-viewer-stage {
+    flex: 1;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    min-height: 0;
+    margin-top: env(safe-area-inset-top);
+    overflow: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-x pan-y;
+}
+
+.memorytable-image-viewer-stage > img {
+    max-width: 100%;
+    max-height: 100%;
+    margin: auto;
+    cursor: zoom-in;
+}
+
+.memorytable-image-viewer-stage[data-zoomed] > img { max-width: none; max-height: none; cursor: zoom-out; }
+
+.memorytable-image-viewer-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+}
+
+.memorytable-image-viewer-actions > :is(button, a) {
+    flex: 0 1 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 10px;
+    background: rgb(255 255 255 / 0.16);
+    color: #fff;
+    font: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.memorytable-image-viewer-actions > :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 .memorytable-nai-prompt-popup {
     max-width: calc(100vw - 2em);

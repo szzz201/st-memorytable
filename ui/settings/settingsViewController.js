@@ -1,6 +1,6 @@
 import { updateSettingsWindowNavigation } from './settingsUi.js';
 import { SETTINGS_PAGES } from './settingsPages.js';
-import { navigateSettingsWindow } from './settingsWindowController.js';
+import { navigateSettingsWindow, setLeaveConfirmation } from './settingsWindowController.js';
 import { notify } from '../../utils/notifications.js';
 
 /** Dispatch settings events to the active page and reject obsolete async renders. */
@@ -8,18 +8,27 @@ let settingsSubView = 'main';
 let syncPromptHeight = null;
 let settingsRenderVersion = 0;
 let leaveSection = null;
+let activePage = null;
+
+const sectionOf = page => SETTINGS_PAGES[page].section || page;
+
+setLeaveConfirmation(nextPage => {
+    const leavesSection = !nextPage || sectionOf(nextPage) !== sectionOf(settingsSubView);
+    return !activePage?.hasUnsavedChanges?.({ pageId: settingsSubView, leavesSection })
+        || confirm('这一页有未保存的修改。要放弃修改并离开吗？');
+});
 
 export async function renderSettingsView({ page } = {}) {
     const container = document.getElementById('memorytable_settings_view');
     if (!container) return false;
     if (page && page !== settingsSubView) {
-        const section = id => SETTINGS_PAGES[id].section || id;
-        if (section(page) !== section(settingsSubView)) {
+        if (sectionOf(page) !== sectionOf(settingsSubView)) {
             leaveSection?.();
             leaveSection = null;
         }
         settingsSubView = page;
     }
+    activePage = null;
     const changedPage = container.dataset.page !== settingsSubView;
     container.dataset.page = settingsSubView;
     updateSettingsWindowNavigation(settingsSubView);
@@ -31,6 +40,7 @@ export async function renderSettingsView({ page } = {}) {
     const module = await load();
     if (!isCurrentSettingsRender(container, requestedSubView, renderVersion)) return false;
     leaveSection ||= module.page.leaveSection;
+    activePage = module.page;
     await module.page.render(container, createControllerContext());
     return true;
 }

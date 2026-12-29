@@ -1,7 +1,6 @@
 import { normalizeVoiceCategories } from '../voice/model/characterVoices.js';
 import { DEFAULT_TTS_ADAPTER, getTtsAdapterOptions } from '../voice/model/adapterRegistry.js';
 import { DEFAULT_QUOTE_PAIRS, normalizeQuotePairs } from '../voice/model/dialogueParser.js';
-import { DEFAULT_SPEAKER_RECOGNITION_PROMPT } from '../voice/model/speakerRecognitionPrompt.js';
 import { NOVELAI_MODELS, NOVELAI_SAMPLERS, NOVELAI_NOISE_SCHEDULES, NOVELAI_DEFAULT_POSITIONS, NOVELAI_NEGATIVE_PRESETS, assertNovelAiModelSettings } from '../image/model/novelAiModelDefinitions.js';
 import { NOVELAI_DEFAULT_SETTINGS, NOVELAI_DEFAULT_PROMPT_PRESET } from '../image/model/novelAiSettingDefaults.js';
 import { deepClone } from '../utils/helpers.js';
@@ -49,7 +48,8 @@ const BASE_SETTING_DEFINITIONS = {
     ttsModel: { default: '', type: 'string' },
     ttsMaxConcurrency: { default: 2, type: 'number', integer: true, min: 1 },
     speakerRecognitionModel: { default: '', type: 'string' },
-    speakerRecognitionPrompt: { default: DEFAULT_SPEAKER_RECOGNITION_PROMPT, type: 'text' },
+    // 只保存用户改过的内容；留空时使用随插件更新的内置提示词。
+    speakerRecognitionPrompt: { default: '', type: 'text' },
 
     asyncProcessingEnabled: {
         default: false,

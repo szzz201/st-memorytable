@@ -4,6 +4,7 @@ export const SETTINGS_PAGES = Object.freeze({
     template: { title: '人物表说明', parent: 'main', view: 'template' },
     'macro-settings': { title: '表格宏', parent: 'main', view: 'settings', load: () => import('./pages/macroSettingsPage.js') },
     'novelai-settings': { title: 'NovelAI 生图', parent: 'main', view: 'settings', load: () => import('./pages/novelAiSettingsPage.js') },
+    'novelai-prompts': { title: '固定提示词', parent: 'novelai-settings', section: 'novelai-settings', view: 'settings', load: () => import('./pages/novelAiSettingsPage.js') },
     'novelai-cache': { title: '缓存图片', parent: 'novelai-settings', section: 'novelai-settings', view: 'settings', load: () => import('./pages/novelAiCachePage.js') },
     'async-settings': { title: '异步处理', parent: 'main', view: 'settings', load: () => import('./pages/asyncSettingsPage.js') },
     'voice-settings': { title: '人物音色', parent: 'main', view: 'settings', load: () => import('./pages/voiceSettingsPage.js') },

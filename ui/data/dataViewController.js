@@ -4,7 +4,7 @@ import { getTableById } from '../../table/tableManager.js';
 import { addPerson, deletePerson, updatePersonCell } from '../../table/tablePersonCommands.js';
 import { findUniqueRowByName, normalizeRowName } from '../../table/model/tableIdentityIndex.js';
 import { showRowMacroPreview } from '../macroPreview.js';
-import { getDataCellBinding, getDataRowBinding, isDataBindingCurrent, isDataFormCurrent, requestDataViewRender, renameRenderedDataRow, focusDataRow } from './dataView.js';
+import { getDataCellBinding, getDataRowBinding, isDataBindingCurrent, isDataFormCurrent, requestDataViewRender, renameRenderedDataRow, focusDataRow, openPerson, closePerson } from './dataView.js';
 
 export async function handleDataViewBlur(event) {
     const cell = event.target;
@@ -36,17 +36,32 @@ export async function handleDataViewSubmit(event) {
     return true;
 }
 
-export function handleDataViewClick(event) {
-    const element = event.target.closest('.memorytable-row-preview-trigger, .memorytable-delete-row');
+export async function handleDataViewClick(event) {
+    const element = event.target.closest('.memorytable-row-preview-trigger, .memorytable-delete-row, .memorytable-person-open, .memorytable-person-back');
     if (!element) return false;
+    // iPhone 上点按钮不会让正在编辑的格子失去焦点，先提交这次编辑。
+    const editing = document.activeElement;
+    if (getDataCellBinding(editing)) {
+        editing.blur();
+        await requestDataViewRender();
+    }
+    if (element.classList.contains('memorytable-person-back')) {
+        closePerson();
+        return true;
+    }
     const binding = getDataRowBinding(element);
     if (!isDataBindingCurrent(binding)) return false;
+    if (element.classList.contains('memorytable-person-open')) {
+        openPerson(binding);
+        return true;
+    }
     if (element.classList.contains('memorytable-row-preview-trigger')) {
         const table = getTableById(binding.tableId);
         const { rowIndex } = findUniqueRowByName(table, binding.name);
         if (rowIndex < 0) throw new Error('人物「' + binding.name + '」已删除');
         showRowMacroPreview(table.id, rowIndex, element);
     } else {
+        if (!confirm(`确定删除人物「${binding.name}」吗？这一行的全部资料会一起删除，不能撤销。`)) return true;
         deletePerson(binding);
         return requestDataViewRender().then(() => true);
     }

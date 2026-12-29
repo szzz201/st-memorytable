@@ -1,7 +1,8 @@
-/** 对白归属：上下文截取、识别请求与人物表姓名校验，不参与音色分配。 */
+/** 对白归属：上下文截取与识别请求。说话人可以还不在人物表中，由调用方对照。 */
 import { getGeneralModelConnection, requestTextCompletion } from '../../models/textModelClient.js';
 import { renderTablePromptTemplate } from '../../prompt/tablePromptTemplateRenderer.js';
 import { extractTaggedDialogues } from '../model/dialogueParser.js';
+import { DEFAULT_SPEAKER_RECOGNITION_PROMPT } from '../model/speakerRecognitionPrompt.js';
 
 const MIN_CONTEXT_CHARACTERS = 50;
 const SENTENCE_CLOSERS = new Set(['”', '’', '」', '』', '"']);
@@ -45,13 +46,12 @@ function buildSpeakerRecognitionInput({ text, quoteStart, quoteEnd, characterNam
 
 function createSpeakerRecognitionRequest(settings, input) {
     const payload = buildSpeakerRecognitionInput(input, settings.voiceQuotePairs);
-    if (!settings.speakerRecognitionPrompt.trim()) throw new Error('请填写识别提示词');
     if (!settings.speakerRecognitionModel.trim()) throw new Error('请选择识别模型');
     return {
         connection: getGeneralModelConnection(settings, settings.speakerRecognitionModel),
         messages: [
             { role: 'system', content: renderTablePromptTemplate({
-                template: settings.speakerRecognitionPrompt,
+                template: settings.speakerRecognitionPrompt || DEFAULT_SPEAKER_RECOGNITION_PROMPT,
                 personList: payload.候选人物.join(','),
             }) },
             { role: 'user', content: JSON.stringify(payload) },
@@ -59,14 +59,9 @@ function createSpeakerRecognitionRequest(settings, input) {
     };
 }
 
+/** 返回说话人姓名，无法确定时返回 null。 */
 export async function recognizeSpeaker(settings, input, options) {
     const { connection, messages } = createSpeakerRecognitionRequest(settings, input);
     const name = await requestTextCompletion(connection, messages, options);
-    if (!input.characterNames.includes(name)) {
-        const error = new Error(name === '无法确定' ? '当前上下文无法确定说话人' : `识别结果不在人物表中：${name}`);
-        error.name = 'SpeakerRecognitionError';
-        error.result = name;
-        throw error;
-    }
-    return name;
+    return name === '无法确定' ? null : name;
 }

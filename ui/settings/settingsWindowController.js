@@ -8,6 +8,10 @@ import { SETTINGS_PAGES } from './settingsPages.js';
 
 export let navigateSettingsWindow;
 
+/** 由按需加载的设置视图提供：离开当前页前确认，参数为下一页，关闭窗口时为空。 */
+let confirmLeaving = () => true;
+export function setLeaveConfirmation(confirmation) { confirmLeaving = confirmation; }
+
 export async function initSettingsWindow({ renderView }) {
     const html = await renderExtensionTemplateAsync(`third-party/${EXTENSION_NAME}/ui`, 'settingsWindow');
     document.body.insertAdjacentHTML('beforeend', html);
@@ -59,15 +63,19 @@ export async function initSettingsWindow({ renderView }) {
         await showPage('main');
         close.focus();
     });
-    close.addEventListener('click', () => dialog.close());
+    const closeWindow = () => { if (confirmLeaving()) dialog.close(); };
+    close.addEventListener('click', closeWindow);
+    dialog.addEventListener('cancel', event => {
+        if (event.target === dialog && !confirmLeaving()) event.preventDefault();
+    });
     dialog.addEventListener('click', event => {
         if (event.target === dialog) {
             const rect = dialog.getBoundingClientRect();
             if (event.clientX < rect.left || event.clientX > rect.right
-                || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+                || event.clientY < rect.top || event.clientY > rect.bottom) closeWindow();
             return;
         }
         const target = event.target.closest('[data-mt-settings-page]');
-        if (target) void showPage(target.dataset.mtSettingsPage);
+        if (target && confirmLeaving(target.dataset.mtSettingsPage)) void showPage(target.dataset.mtSettingsPage);
     });
 }

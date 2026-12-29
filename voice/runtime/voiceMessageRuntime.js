@@ -63,7 +63,7 @@ export function processVoiceMessageFrame({ message, messageId, settings, getTabl
     const { branchId } = owner;
     let session = sessions.get(message);
     if (!session || session.branchId !== branchId) {
-        session = { branchId, submitted: new Set() };
+        session = { branchId, submitted: new Set(), waiting: [] };
         sessions.set(message, session);
     }
     const source = getDialogueSource(session, message.mes, transportText, settings.voiceQuotePairs);
@@ -84,6 +84,9 @@ export function processVoiceMessageFrame({ message, messageId, settings, getTabl
         session.scanner = null;
         session.dialogues = null;
     }
+    session.getTable = getTable;
+    session.finished = transportText === undefined;
+    resumeWaitingLines(session);
     if (session.next === dialogues.length) return;
     const refs = readVoiceArtifacts(message);
     let characterNames;
@@ -100,23 +103,64 @@ export function processVoiceMessageFrame({ message, messageId, settings, getTabl
                 session.waitingKey = key;
                 return;
             }
-            characterNames = table.rows.map(row => normalizeRowName(row[0]));
-            if (syncCharacterVoiceBindings(table)) requestReplySave({ transactionKey: `memorytable:voice-bindings:${messageId}` });
+            characterNames = readCharacterNames(table, messageId);
         }
-        const task = {
-            ...dialogue, key, branchId, message, messageId, owner,
-            quote: source.slice(dialogue.quoteStart, dialogue.quoteEnd),
-            controller: new AbortController(), phase: 'recognizing',
-        };
         session.submitted.add(key);
-        tasks.add(task);
-        const finishReplyWork = trackReplyWork(message, branchId);
-        void runTask(task, settings, source, characterNames).catch(error => {
-            task.phase = task.controller.signal.aborted ? 'cancelled' : 'failed';
-            tracePipeline(`voice.${task.phase}`, { messageId, key, reason: error.name });
-            if (task.phase === 'failed') reportVoiceFailure(error, settings);
-        }).finally(() => { tasks.delete(task); finishReplyWork(); });
+        void startTask(session, {
+            ...dialogue, key, branchId, message, messageId, owner, settings, source,
+            quote: source.slice(dialogue.quoteStart, dialogue.quoteEnd),
+            controller: new AbortController(),
+        }, characterNames);
     }
+}
+
+function readCharacterNames(table, messageId) {
+    if (syncCharacterVoiceBindings(table)) requestReplySave({ transactionKey: `memorytable:voice-bindings:${messageId}` });
+    return table.rows.map(row => normalizeRowName(row[0]));
+}
+
+async function startTask(session, task, characterNames) {
+    tasks.add(task);
+    const finishReplyWork = trackReplyWork(task.message, task.branchId);
+    try {
+        if (!characterNames.includes(task.speaker)) await identifySpeaker(task, characterNames);
+        if (characterNames.includes(task.speaker)) {
+            await synthesizeLine(task);
+            tasks.delete(task);
+        } else {
+            tasks.delete(task);
+            session.waiting.push(task);
+            resumeWaitingLines(session);
+        }
+    } catch (error) {
+        tasks.delete(task);
+        endFailedTask(task, error);
+    } finally {
+        finishReplyWork();
+    }
+}
+
+/** 人物可能先说话、后建档。记下的说话人进表后直接合成；
+ * 回复结束时名字仍对不上，才用最终名单再识别一次，最后仍无结果才报告失败。
+ */
+function resumeWaitingLines(session) {
+    const waiting = session.waiting.filter(isCurrent);
+    session.waiting = [];
+    if (!waiting.length) return;
+    const characterNames = readCharacterNames(session.getTable(), waiting[0].messageId);
+    for (const task of waiting) {
+        const recorded = characterNames.includes(task.speaker);
+        const listGrew = characterNames.some(name => !task.askedNames.includes(name));
+        if (recorded || (session.finished && listGrew)) void startTask(session, task, characterNames);
+        else if (session.finished) endFailedTask(task, new Error(task.speaker ? `说话人「${task.speaker}」不在人物表中` : '当前上下文无法确定说话人'));
+        else session.waiting.push(task);
+    }
+}
+
+function endFailedTask(task, error) {
+    task.phase = task.controller.signal.aborted ? 'cancelled' : 'failed';
+    tracePipeline(`voice.${task.phase}`, { messageId: task.messageId, key: task.key, reason: error.name });
+    if (task.phase === 'failed') reportVoiceFailure(error, task.settings);
 }
 
 // 酒馆会在英文对白末尾临时补引号，后面还可能补上代码围栏。
@@ -135,17 +179,23 @@ function getDialogueSource(session, source, transportText, quotePairs) {
     return session.transport.pendingCloser === '"' ? source.slice(0, end - 1) : source;
 }
 
-async function runTask(task, settings, source, characterNames) {
+async function identifySpeaker(task, characterNames) {
     requireCurrent(task);
-    const signal = task.controller.signal;
+    task.phase = 'recognizing';
+    task.askedNames = characterNames;
     tracePipeline('voice.recognition.request', { messageId: task.messageId, key: task.key });
-    const speaker = await recognizeSpeaker(settings, {
-        text: source, quoteStart: task.quoteStart, quoteEnd: task.quoteEnd, characterNames,
-    }, { signal });
+    task.speaker = await recognizeSpeaker(task.settings, {
+        text: task.source, quoteStart: task.quoteStart, quoteEnd: task.quoteEnd, characterNames,
+    }, { signal: task.controller.signal });
+    requireCurrent(task);
+}
+
+async function synthesizeLine(task) {
+    const { settings, speaker } = task;
+    const signal = task.controller.signal;
     requireCurrent(task);
     const binding = getCharacterVoiceBindings().find(item => item.name === speaker);
     if (!binding) throw new Error(`人物「${speaker}」尚未绑定音色 ID，请配置其音色类别池`);
-    task.speaker = speaker;
     const connection = getConnection(settings);
     const utterance = { text: getVisibleVoiceText(task.text), voiceId: binding.voiceId, format: 'mp3' };
     const id = createAudioCacheKey(connection, utterance);
