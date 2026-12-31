@@ -7,11 +7,10 @@ import { clearGenerationPrompts } from '../prompt/promptInjector.js';
 import { captureMessageBranchOwner, isMessageBranchOwnerCurrent } from '../message/model/messageBranchOwner.js';
 import { wasAsyncRequested, cancelAsyncPipeline, finalizeAsyncPipeline } from './asyncPipelineBridge.js';
 import { hasMessageSnapshot } from '../table/tableSnapshotStore.js';
-import { getPrimaryTable, compileStoredMessage, getTableDataRevision, getBaseTableBeforeMessage, commitMessageTableResult, getTableHistoryConflict } from '../table/tableManager.js';
+import { getPrimaryTable, hasStoredTableData, compileStoredMessage, getTableDataRevision, getBaseTableBeforeMessage, commitMessageTableResult, getTableHistoryConflict } from '../table/tableManager.js';
 import { processVoiceFrame } from '../voice/voiceRuntimeBridge.js';
 import { refreshDataView } from './lifecyclePorts.js';
 import { requestMessageProjection } from '../projection/messageProjectionCoordinator.js';
-import { hasActiveHostChat } from '../host/hostGenerationContract.js';
 import { GENERATION_RUN_PHASE } from './generationRunState.js';
 import { releaseChatImageHistoryMessage } from '../image/model/chatImageHistoryPresentation.js';
 import { prepareReplacementBranchForGeneratedFrame } from './replacementBranch.js';
@@ -157,7 +156,9 @@ function claimGeneratedMessage(chatId, generationType, cancelled) {
     }
 
     const context = getContext();
-    if (!hasActiveHostChat(context)) return null;
+    // 酒馆新建聊天时先换掉聊天数据，再发 CHAT_CHANGED。人物表在那时才建立，
+    // 之前的重绘不处理，开场白随后会有正式的渲染事件。
+    if (!hasStoredTableData()) return null;
     const chat = context.chat[chatId];
     if (!chat || chat.is_user) return null;
     if (typeof chat.mes !== 'string' || !chat.mes.trim()) return null;
